@@ -206,7 +206,7 @@ function terminusHtml(): string {
     <div class="reveal">
       <p>Share your results.</p>
       <p class="error" data-out="share-error" role="alert" hidden></p>
-      <div class="cards">${card('story')}${card('link')}</div>
+      <div class="cards">${card('story')}</div>
       <p class="again"><button class="btn second" type="button" data-again>Start again</button></p>
     </div>
   </section>`;
@@ -233,7 +233,7 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
   const scale = proj ? proj.scale : 1;
   const londonTotal = proj ? proj.spent : stats.spent;
   const approx = stats.estimated || proj !== undefined;
-  // No city is chosen until the reader picks a bar. The share cards use the default city until then.
+  // No city is chosen until the reader picks a bar. The share card uses the default city until then.
   let cityId: string | undefined;
   let bandId: string | undefined;
   let cardData: CardData;

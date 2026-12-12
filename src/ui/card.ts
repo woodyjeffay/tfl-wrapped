@@ -17,13 +17,11 @@ export interface CardData {
 
 export const CARD_SIZES = {
   story: { width: 1080, height: 1920, label: 'story (1080 × 1920)' },
-  link: { width: 1200, height: 630, label: 'link preview (1200 × 630)' },
 } as const;
 export type CardKind = keyof typeof CARD_SIZES;
 
 const INK = '#0b1f8f';
 const BODY = '#1d2233';
-const MUTED = '#5a6072';
 const LONDON = '#dc241f';
 const DISPLAY = '"Hammersmith One", "Gill Sans", sans-serif';
 const TEXT = 'Cabin, "Gill Sans", sans-serif';
@@ -120,56 +118,6 @@ function drawStory(ctx: CanvasRenderingContext2D, d: CardData) {
   ctx.fillStyle = INK;
   ctx.font = `700 62px ${TEXT}`;
   ctx.fillText(savingLine(d, true), textX, stations.city + 335, 780);
-
-  ctx.fillStyle = MUTED;
-  ctx.font = `500 38px ${TEXT}`;
-  ctx.fillText('Made in the browser from my TfL journey history', textX, stations.end + 12);
-}
-
-function drawLink(ctx: CanvasRenderingContext2D, d: CardData) {
-  const y = 300;
-  const lw = 24;
-  const xs = { start: 70, journeys: 110, spent: 430, city: 830, end: 1130 };
-
-  ctx.strokeStyle = d.cityColour;
-  ctx.lineWidth = lw;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(1200, y - 150);
-  ctx.lineTo(xs.city + 150, y - 150);
-  ctx.lineTo(xs.city, y);
-  ctx.stroke();
-
-  ctx.fillStyle = LONDON;
-  ctx.fillRect(xs.start, y - lw / 2, xs.end - xs.start, lw);
-  ctx.fillRect(xs.start - 9, y - 34, 18, 68);
-  ctx.fillRect(xs.end - 9, y - 34, 18, 68);
-  for (const x of [xs.journeys, xs.spent]) ctx.fillRect(x + 20, y - lw / 2 - 20, lw, lw + 40);
-  interchange(ctx, xs.city, y, 21, 9);
-
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = INK;
-  ctx.font = `400 76px ${DISPLAY}`;
-  ctx.fillText(APP_NAME, 70, 110);
-  ctx.fillStyle = BODY;
-  ctx.font = `500 30px ${TEXT}`;
-  ctx.fillText(d.estimated ? 'A year of London travel, estimated' : d.span.includes(' ') ? `${d.span} of London travel` : `A ${d.span} of London travel`, 70, 158);
-
-  const stat = (x: number, name: string, figure: string, colour = INK) => {
-    ctx.fillStyle = INK;
-    ctx.font = `400 34px ${DISPLAY}`;
-    ctx.fillText(name, x + 20, y + 84);
-    ctx.fillStyle = colour;
-    ctx.font = `700 92px ${TEXT}`;
-    ctx.fillText(figure, x + 18, y + 178, 330);
-  };
-  stat(xs.journeys, 'Journeys made', num(d.journeys));
-  stat(xs.spent, 'Total spent', pounds(d.spent));
-  stat(xs.city - 40, `In ${d.city}`, pounds(d.cityCost), d.cityColour);
-
-  ctx.fillStyle = INK;
-  ctx.font = `700 44px ${TEXT}`;
-  ctx.fillText(savingLine(d), 130, y + 270);
 }
 
 export function drawCard(canvas: HTMLCanvasElement, kind: CardKind, data: CardData) {
@@ -179,8 +127,7 @@ export function drawCard(canvas: HTMLCanvasElement, kind: CardKind, data: CardDa
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, width, height);
-  if (kind === 'story') drawStory(ctx, data);
-  else drawLink(ctx, data);
+  drawStory(ctx, data);
 }
 
 export function cardBlob(canvas: HTMLCanvasElement): Promise<Blob> {
