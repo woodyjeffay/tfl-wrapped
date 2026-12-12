@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tapped: your year of London travel</title>
+    <meta name="description" content="Turn your TfL journey history into a year of stats, drawn as a Tube line. Your file is read in your browser and never uploaded." />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Crect x='12' y='6' width='8' height='26' fill='%23dc241f'/%3E%3Crect x='4' y='4' width='24' height='6' fill='%23dc241f'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip" href="#start">Skip to the start</a>
+    <main class="line" id="line">
+      <span class="trunk" aria-hidden="true"></span>
+
+      <section class="stop first" aria-labelledby="title">
+        <span class="terminus" aria-hidden="true"></span>
+        <h1 id="title">Tapped</h1>
+        <p class="lede">Your year of London travel, drawn as one Tube line. Each stop is a number about how you got around.</p>
+        <p class="private"><strong>Your file stays on your device.</strong> It’s read in your browser. Nothing is uploaded, stored, or sent anywhere. There are no cookies and no tracking.</p>
+      </section>
+
+      <section class="stop" id="start" aria-labelledby="upload-h">
+        <span class="tick" aria-hidden="true"></span>
+        <h2 id="upload-h">Upload your journey history</h2>
+        <p>For contactless cards and phones. TfL keeps up to 13 months.</p>
+        <label class="drop" id="drop">
+          <input type="file" id="files" accept=".csv,text/csv" multiple />
+          <span class="drop-title">Choose CSV files</span>
+          <span class="drop-hint">Or drop them here. Several at once is fine: one per month, or more than one card. Repeated rows are counted once.</span>
+        </label>
+        <p class="error" id="upload-error" role="alert" hidden></p>
+        <details>
+          <summary>How to get your CSV</summary>
+          <ol class="steps">
+            <li>Sign in at <a href="https://contactless.tfl.gov.uk" rel="noopener noreferrer" target="_blank">contactless.tfl.gov.uk</a>.</li>
+            <li>Open Journey &amp; payment history.</li>
+            <li>Choose the date range.</li>
+            <li>Download the CSV.</li>
+          </ol>
+          <p class="small">Oyster statements from oyster.tfl.gov.uk work too, but only go back about eight weeks.</p>
+        </details>
+      </section>
+
+      <section class="stop" aria-labelledby="commute-h">
+        <span class="tick" aria-hidden="true"></span>
+        <h2 id="commute-h">Or enter your commute</h2>
+        <p>For Oyster cards, which only keep about eight weeks. We’ll estimate your year from a typical week.</p>
+        <form class="commute" id="commute" novalidate>
+          <label class="wide">From<input type="text" id="c-from" list="station-list" autocomplete="off" placeholder="Start typing a station" required /></label>
+          <label class="wide">To<input type="text" id="c-to" list="station-list" autocomplete="off" placeholder="Start typing a station" required /></label>
+          <label>Days a week<input type="number" id="c-days" value="5" min="1" max="7" step="1" inputmode="numeric" required /></label>
+          <label>Weeks a year<input type="number" id="c-weeks" value="46" min="1" max="52" step="1" inputmode="numeric" required /></label>
+          <label class="wide">Single fare, each way (£)<input type="number" id="c-fare" min="0" max="50" step="0.05" inputmode="decimal" placeholder="Filled in once you pick stations" required /></label>
+          <p class="small wide" id="c-fare-hint">We fill this in with the peak pay-as-you-go fare for your zones. Change it if yours is different.</p>
+          <p class="error wide" id="commute-error" role="alert" hidden></p>
+          <button class="btn wide" type="submit">Estimate my year</button>
+        </form>
+        <datalist id="station-list"></datalist>
+        <p class="quiet"><button class="link" type="button" id="sample">Try it with sample data</button></p>
+      </section>
+
+      <div id="results"></div>
+    </main>
+    <footer class="foot">
+      <p>Not affiliated with Transport for London. Fares for other cities are in <code>fares/</code> with their sources.</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

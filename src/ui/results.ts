@@ -1,0 +1,289 @@
+import { CITIES } from '../fares/cities';
+import { compareCity, type CityConfig, type Comparison } from '../fares/compare';
+import { duration, esc, localMoney, longDate, monthName, num, plural, pounds, spanName } from '../format';
+import type { CommuteInput } from '../stats/commute';
+import type { ParseResult, Stats } from '../types';
+import {
+  CARD_SIZES,
+  canShareFiles,
+  cardAltText,
+  cardBlob,
+  cardFileName,
+  drawCard,
+  fontsReady,
+  savingLine,
+  type CardData,
+  type CardKind,
+} from './card';
+
+export interface View {
+  stats: Stats;
+  report?: ParseResult;
+  commute?: CommuteInput;
+  sample?: boolean;
+}
+
+const tag = (stats: Stats) => (stats.estimated ? '<p class="estimate-tag">Estimate</p>' : '');
+const about = (stats: Stats) => (stats.estimated ? 'about ' : '');
+
+function reportHtml(view: View): string {
+  const { stats, report, commute } = view;
+  if (commute) {
+    return `<div class="report"><p><strong>Everything below is an estimate.</strong> It’s worked out from ${esc(commute.from)} to ${esc(commute.to)} and back, ${plural(commute.daysPerWeek, 'day')} a week for ${plural(commute.weeksPerYear, 'week')}, at ${pounds(commute.fare, true)} each way.</p></div>`;
+  }
+  if (!report) return '';
+  const lines: string[] = [];
+  const files = report.files.filter((f) => f.format !== 'unknown').length;
+  lines.push(
+    view.sample
+      ? `<p><strong>This is made-up sample data</strong>, not anyone’s real travel.</p>`
+      : `<p><strong>Read ${plural(files, 'file')}</strong>: ${plural(stats.journeys, 'journey')}${stats.period ? `, ${longDate(stats.period.from)} to ${longDate(stats.period.to)}` : ''}.</p>`,
+  );
+  if (report.duplicates > 0) lines.push(`<p>${plural(report.duplicates, 'repeated row')} counted once.</p>`);
+  if (report.issues.length > 0) {
+    lines.push(
+      `<details><summary>${plural(report.issues.length, 'row')} we couldn’t fully read</summary><ul>${report.issues
+        .slice(0, 50)
+        .map((i) => `<li>${esc(i.file)}, line ${i.line}: ${esc(i.reason)}<br>${esc(i.text)}</li>`)
+        .join('')}</ul>${report.issues.length > 50 ? `<p class="small">And ${num(report.issues.length - 50)} more.</p>` : ''}</details>`,
+    );
+  }
+  return `<div class="report">${lines.join('')}</div>`;
+}
+
+function journeysHtml(stats: Stats): string {
+  const perWeek = Math.max(1, Math.round(stats.perWeek));
+  const when = stats.period ? `, between ${longDate(stats.period.from)} and ${longDate(stats.period.to)}` : ', averaged over the year';
+  const split = stats.busJourneys > 0 ? ` ${num(stats.railJourneys)} by rail and ${num(stats.busJourneys)} by bus.` : '';
+
+  let spurs = '';
+  if (!stats.estimated && stats.months.length > 1) {
+    const max = Math.max(...stats.months.map((m) => m.journeys), 1);
+    const years = new Set(stats.months.map((m) => m.key.slice(0, 4))).size > 1;
+    const items = stats.months.map((m, i) => {
+      const peak = m === stats.busiestMonth;
+      const year = years && (i === 0 || m.key.endsWith('-01')) ? ` ${m.key.slice(0, 4)}` : '';
+      return `<li${peak ? ' class="peak"' : ''} style="--v:${((m.journeys / max) * 100).toFixed(1)};--i:${i}"><span class="spur${m.journeys === 0 ? ' none' : ''}"></span><span class="lab">${monthName(m.key, true)}${year} <b>${num(m.journeys)}</b>${peak ? ', your busiest' : ''}</span></li>`;
+    });
+    spurs = `<ul class="spurs grow" aria-label="Journeys by month">${items.join('')}</ul>`;
+  }
+
+  return `<section class="stop stat" aria-labelledby="s-journeys">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="s-journeys" tabindex="-1">Journeys made</h2>
+    <div class="reveal">${tag(stats)}
+      <p class="figure">${num(stats.journeys)}</p>
+      <p class="aside">About ${num(perWeek)} a week${when}.${split}</p>
+      ${spurs}
+    </div>
+  </section>`;
+}
+
+function commonHtml(stats: Stats): string {
+  const top = stats.topJourney;
+  if (!top) return '';
+  const times = stats.estimated ? `About ${plural(top.count, 'time')} each way.` : `${plural(top.count, 'time')}.`;
+  const also = stats.topStation
+    ? `<p class="also">Your most-used station was <b>${esc(stats.topStation.name)}</b>, at one end of ${plural(stats.topStation.count, 'journey')}.</p>`
+    : '';
+  return `<section class="stop stat" aria-labelledby="s-common">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="s-common">Most common journey</h2>
+    <div class="reveal">${tag(stats)}
+      <p class="route">${esc(top.from)}<span class="arrow" aria-hidden="true">↓</span><span class="sr"> to </span>${esc(top.to)}</p>
+      <p class="aside">${times}</p>
+      ${also}
+    </div>
+  </section>`;
+}
+
+function longestHtml(stats: Stats): string {
+  const l = stats.longest;
+  if (!l) return '';
+  return `<section class="stop stat" aria-labelledby="s-longest">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="s-longest">Longest trip</h2>
+    <div class="reveal">
+      <p class="figure mid">${duration(l.minutes)}</p>
+      <p class="aside">${esc(l.from)} to ${esc(l.to)}, on ${longDate(l.date)}, from touching in to touching out.</p>
+    </div>
+  </section>`;
+}
+
+function spentHtml(stats: Stats): string {
+  const each = stats.journeys > 0 ? `About ${pounds(stats.spent / stats.journeys, true)} a journey.` : '';
+  const free = stats.freeJourneys > 0 ? ` ${plural(stats.freeJourneys, 'journey')} cost nothing because you’d hit a daily cap.` : '';
+  const incomplete =
+    stats.incomplete > 0
+      ? `<p class="aside">${plural(stats.incomplete, 'journey was', 'journeys were')} incomplete, so TfL may have charged a maximum fare.</p>`
+      : '';
+  const basis = stats.estimated ? 'At peak pay-as-you-go fares, before any caps.' : 'The charges and refunds in your file, added up as they are.';
+  return `<section class="stop stat" aria-labelledby="s-spent">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="s-spent">Total spent</h2>
+    <div class="reveal">${tag(stats)}
+      <p class="figure">${pounds(stats.spent)}</p>
+      <p class="aside">${each}${free}</p>
+      ${incomplete}
+      <p class="small">${basis}</p>
+    </div>
+  </section>`;
+}
+
+function interchangeHtml(stats: Stats, city: CityConfig): string {
+  const bands =
+    city.ageBands.length > 1
+      ? `<div class="seg" role="group" aria-label="Your age">${city.ageBands
+          .map((b) => `<button type="button" data-band="${esc(b.id)}" aria-pressed="false">${esc(b.label)}</button>`)
+          .join('')}</div>`
+      : '';
+  const host = new URL(city.sources[0].url).host.replace(/^www\./, '');
+  return `<section class="stop stat interchange" aria-labelledby="s-city" style="--city:${esc(city.lineColour)}">
+    <div class="city-line" aria-hidden="true">
+      <svg class="in" viewBox="0 0 120 110"><path d="M120 25 H84 L39 70 V110"/></svg>
+      <span class="far in"></span>
+      <span class="run"></span>
+      <span class="far out"></span>
+      <svg class="out" viewBox="0 0 120 110"><path d="M39 0 V40 L84 85 H120"/></svg>
+    </div>
+    <span class="city-label" aria-hidden="true">${esc(city.network)}</span>
+    <span class="ring" aria-hidden="true"></span>
+    <h2 id="s-city">Change here for ${esc(city.city)}</h2>
+    <div class="reveal">${tag(stats)}
+      <p>The same ${spanName(stats.months.length, stats.estimated)} of travel, on ${esc(city.city)}’s passes.</p>
+      ${bands}
+      <ul class="versus grow" aria-label="Cost of your travel: London against ${esc(city.city)}">
+        <li class="london" style="--i:0">
+          <span class="who">London, ${stats.estimated ? 'our estimate' : 'what you paid'}</span>
+          <div class="row"><span class="spur" data-bar="london"></span><span class="amt">${pounds(stats.spent)}</span></div>
+        </li>
+        <li class="city" style="--i:4">
+          <span class="who" data-out="who"></span>
+          <div class="row"><span class="spur" data-bar="city"></span><span class="amt" data-out="cost"></span></div>
+        </li>
+      </ul>
+      <p class="saving" data-out="saving" aria-live="polite"></p>
+      <p class="small" data-out="method"></p>
+      <p class="small">${esc(city.currencySymbol)}1 = £${city.exchange.gbpPerUnit.toFixed(3)}, the ${esc(city.exchange.source)} on ${longDate(city.exchange.date)}. Fares last checked on ${longDate(city.lastChecked)} at <a href="${esc(city.sources[0].url)}" rel="noopener noreferrer" target="_blank">${esc(host)}</a>.</p>
+      <details><summary>More about these fares</summary><p class="small">${esc(city.notes)}</p></details>
+    </div>
+  </section>`;
+}
+
+function terminusHtml(): string {
+  const share = canShareFiles();
+  const card = (kind: CardKind) => `<div class="card ${kind}">
+      <h3>${CARD_SIZES[kind].label}</h3>
+      <canvas data-card="${kind}" role="img" aria-label=""></canvas>
+      <div class="actions">
+        <button class="btn" type="button" data-download="${kind}">Download PNG</button>
+        ${share ? `<button class="btn second" type="button" data-share="${kind}">Share</button>` : ''}
+      </div>
+    </div>`;
+  return `<section class="stop stat end" aria-labelledby="s-end">
+    <span class="terminus-end" aria-hidden="true"></span>
+    <h2 id="s-end">Terminus</h2>
+    <div class="reveal">
+      <p>Your travel on a card. It shows totals only: no stations, no dates, and nothing about your card.</p>
+      <p class="error" data-out="share-error" role="alert" hidden></p>
+      <div class="cards">${card('story')}${card('link')}</div>
+      <p class="again"><button class="btn second" type="button" data-again>Start again</button></p>
+    </div>
+  </section>`;
+}
+
+/** Render every station for this data into root, and wire up the controls. */
+export function renderResults(root: HTMLElement, view: View, onAgain: () => void) {
+  const { stats } = view;
+  const city = CITIES[0];
+
+  root.innerHTML = `<section class="stop note" aria-label="About this data">${reportHtml(view)}</section>
+    ${journeysHtml(stats)}${commonHtml(stats)}${longestHtml(stats)}${spentHtml(stats)}
+    ${city ? interchangeHtml(stats, city) : ''}${city ? terminusHtml() : ''}`;
+
+  root.querySelector('[data-again]')?.addEventListener('click', onAgain);
+  if (!city) return;
+
+  const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+  const monthly = stats.months.map((m) => m.journeys);
+  let cardData: CardData;
+
+  function show(bandId?: string) {
+    const c: Comparison = compareCity(monthly, city, bandId);
+    const band = city.ageBands.find((b) => b.id === c.bandId)!;
+    const saving = stats.spent - c.totalGbp;
+    cardData = {
+      estimated: stats.estimated,
+      span: spanName(stats.months.length, stats.estimated),
+      journeys: stats.journeys,
+      spent: stats.spent,
+      city: city.city,
+      cityColour: city.lineColour,
+      cityCost: c.totalGbp,
+      saving,
+    };
+
+    for (const b of root.querySelectorAll<HTMLElement>('[data-band]')) b.setAttribute('aria-pressed', String(b.dataset.band === c.bandId));
+    const max = Math.max(stats.spent, c.totalGbp, 1);
+    root.querySelector<HTMLElement>('[data-bar="london"]')!.style.setProperty('--v', ((Math.max(stats.spent, 0) / max) * 100).toFixed(1));
+    root.querySelector<HTMLElement>('[data-bar="city"]')!.style.setProperty('--v', ((c.totalGbp / max) * 100).toFixed(1));
+
+    const parts: string[] = [];
+    if (c.passMonths > 0) parts.push(plural(c.passMonths, 'monthly pass', 'monthly passes'));
+    if (c.ticketMonths > 0) parts.push(`${plural(c.ticketMonths, 'month')} on tickets`);
+    out('who').textContent = `${city.city}, ${parts.join(' and ') || 'no travel'}`;
+    out('cost').textContent = `${about(stats) ? '~' : ''}${pounds(c.totalGbp)}`;
+    out('saving').textContent = savingLine(cardData);
+    out('method').textContent =
+      `For each month you travelled, we take whichever is cheaper: one ${band.pass.name} at ${localMoney(Math.round(band.pass.price * 100), city.currencySymbol)}, ` +
+      `or enough ${city.multiTicket.name}s at ${localMoney(Math.round(city.multiTicket.price * 100), city.currencySymbol)} each to cover that month’s journeys. ` +
+      `That comes to ${localMoney(c.totalLocal, city.currencySymbol)}.`;
+
+    void fontsReady().then(() => {
+      for (const canvas of root.querySelectorAll<HTMLCanvasElement>('[data-card]')) {
+        drawCard(canvas, canvas.dataset.card as CardKind, cardData);
+        canvas.setAttribute('aria-label', `Share card. ${cardAltText(cardData)}`);
+      }
+    });
+  }
+
+  for (const b of root.querySelectorAll<HTMLElement>('[data-band]')) b.addEventListener('click', () => show(b.dataset.band));
+  show();
+
+  const canvasFor = (kind: string) => root.querySelector<HTMLCanvasElement>(`[data-card="${kind}"]`)!;
+  const shareError = out('share-error');
+  const fail = (message: string) => {
+    shareError.textContent = message;
+    shareError.hidden = false;
+  };
+
+  for (const button of root.querySelectorAll<HTMLElement>('[data-download]')) {
+    button.addEventListener('click', async () => {
+      const kind = button.dataset.download as CardKind;
+      try {
+        const url = URL.createObjectURL(await cardBlob(canvasFor(kind)));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = cardFileName(kind);
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        shareError.hidden = true;
+      } catch {
+        fail('We couldn’t make the image. Try again, or take a screenshot of the card.');
+      }
+    });
+  }
+  for (const button of root.querySelectorAll<HTMLElement>('[data-share]')) {
+    button.addEventListener('click', async () => {
+      const kind = button.dataset.share as CardKind;
+      try {
+        const file = new File([await cardBlob(canvasFor(kind))], cardFileName(kind), { type: 'image/png' });
+        await navigator.share({ files: [file], text: cardAltText(cardData) });
+        shareError.hidden = true;
+      } catch (err) {
+        // Closing the share sheet is not an error.
+        if ((err as DOMException)?.name !== 'AbortError') fail('Sharing didn’t work here. Download the PNG instead.');
+      }
+    });
+  }
+}

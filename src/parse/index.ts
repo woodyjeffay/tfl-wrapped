@@ -253,5 +253,14 @@ export function parseFiles(files: InputFile[]): ParseResult {
   for (const { row, count } of kept.values()) for (let i = 0; i < count; i++) rows.push(row);
   rows.sort((a, b) => a.date.localeCompare(b.date));
 
-  return { rows, issues, duplicates: total - rows.length, files: summaries };
+  // An unreadable row that appears in two overlapping files is one problem, not two.
+  const seenIssues = new Set<string>();
+  const uniqueIssues = issues.filter((i) => {
+    const key = `${i.reason}|${i.text}`;
+    if (seenIssues.has(key)) return false;
+    seenIssues.add(key);
+    return true;
+  });
+
+  return { rows, issues: uniqueIssues, duplicates: total - rows.length, files: summaries };
 }
