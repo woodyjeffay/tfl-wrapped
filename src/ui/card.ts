@@ -55,9 +55,10 @@ export async function fontsReady(): Promise<void> {
   }
 }
 
-function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, stroke: number) {
+/** An interchange as the Tube map draws it: a white circle with a dark outline, centred on the line. */
+function interchange(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, stroke: number) {
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fillStyle = '#fff';
   ctx.fill();
   ctx.lineWidth = stroke;
@@ -72,15 +73,14 @@ function drawStory(ctx: CanvasRenderingContext2D, d: CardData) {
   const stations = { title: 230, journeys: 540, spent: 850, city: 1290, end: 1740 };
   const rise = 150;
 
-  // The second city's line joins from the right at 45° and ends at the interchange.
+  // The second city's line joins from the right at 45° and meets the London line at the interchange.
   ctx.strokeStyle = d.cityColour;
   ctx.lineWidth = lw;
   ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(1080, stations.city - rise);
-  ctx.lineTo(lineX + lw * 1.5 + 4 + rise, stations.city - rise);
-  ctx.lineTo(lineX + lw * 1.5 + 4, stations.city);
-  ctx.lineTo(lineX + lw * 1.5 + 4, stations.city + 6);
+  ctx.lineTo(lineX + lw / 2 + rise, stations.city - rise);
+  ctx.lineTo(lineX + lw / 2, stations.city);
   ctx.stroke();
 
   ctx.fillStyle = LONDON;
@@ -88,7 +88,7 @@ function drawStory(ctx: CanvasRenderingContext2D, d: CardData) {
   ctx.fillRect(lineX - 36, stations.title - 14, lw + 72, 28);
   ctx.fillRect(lineX - 36, stations.end - 14, lw + 72, 28);
   for (const y of [stations.journeys, stations.spent]) ctx.fillRect(lineX + lw, y - lw / 2, 40, lw);
-  pill(ctx, lineX - 22, stations.city - 42, lw * 2 + 48, 84, 14);
+  interchange(ctx, lineX + lw / 2, stations.city, 30, 12);
 
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = INK;
@@ -135,10 +135,9 @@ function drawLink(ctx: CanvasRenderingContext2D, d: CardData) {
   ctx.lineWidth = lw;
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(1200, y - lw - 3 - 150);
-  ctx.lineTo(xs.city + 150, y - lw - 3 - 150);
-  ctx.lineTo(xs.city, y - lw - 3);
-  ctx.lineTo(xs.city - 4, y - lw - 3);
+  ctx.moveTo(1200, y - 150);
+  ctx.lineTo(xs.city + 150, y - 150);
+  ctx.lineTo(xs.city, y);
   ctx.stroke();
 
   ctx.fillStyle = LONDON;
@@ -146,7 +145,7 @@ function drawLink(ctx: CanvasRenderingContext2D, d: CardData) {
   ctx.fillRect(xs.start - 9, y - 34, 18, 68);
   ctx.fillRect(xs.end - 9, y - 34, 18, 68);
   for (const x of [xs.journeys, xs.spent]) ctx.fillRect(x + 20, y + lw / 2, lw, 26);
-  pill(ctx, xs.city - 28, y - lw * 1.5 - 17, 56, lw * 2 + 34, 9);
+  interchange(ctx, xs.city, y, 21, 9);
 
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = INK;
