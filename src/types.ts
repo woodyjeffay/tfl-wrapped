@@ -66,4 +66,18 @@ export interface Stats {
   spent: number;
   freeJourneys: number;
   incomplete: number;
+  /** A year projected from the full months, when the history covers less than a year. */
+  projection?: Projection;
+}
+
+export interface Projection {
+  /** YYYY-MM keys of the months the projection is based on. */
+  months: string[];
+  /** Journeys in each of those months, for pricing other cities month by month. */
+  monthJourneys: number[];
+  /** Multiply a total over those months by this to get a year. */
+  scale: number;
+  journeys: number;
+  /** Pence. */
+  spent: number;
 }

@@ -54,6 +54,7 @@ Madrid’s and Barcelona’s discounts are renewed year by year, Paris rises to 
 - The Oyster parser follows the historical statement layout and has not been tested against a real export.
 - Top-ups and refunds do not appear in the contactless samples, so that handling is tested with made-up rows only.
 - Journeys after midnight are filed by TfL under the previous day, and are counted in that day’s month.
+- Histories shorter than 11 months are scaled up to a year from their full months, and those figures are marked as estimates. A first or last month counts as full only if the data reaches within four days of its edge.
 - The commute estimate assumes peak fares both ways and ignores caps.
 
 ## Deploying

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { parseFiles } from '../src/parse';
 import { findStation } from '../src/parse/stations';
 import { estimateFromCommute, peakFare, spread } from '../src/stats/commute';
-import { computeStats, minutesBetween, monthRange } from '../src/stats/stats';
+import { computeStats, fullMonths, minutesBetween, monthRange, project } from '../src/stats/stats';
+import type { MonthStat } from '../src/types';
 
 const fixture = (name: string) => ({
   name,
@@ -95,5 +96,50 @@ describe('commute estimate', () => {
     expect(stats.longest).toBeUndefined();
     expect(stats.topStation).toBeUndefined();
     expect(stats.busiestMonth).toBeUndefined();
+  });
+});
+
+describe('projecting a short history to a year', () => {
+  const month = (key: string, journeys: number, spent = journeys * 300): MonthStat => ({ key, journeys, spent });
+
+  it('counts a first or last month as full only when the data reaches near its edge', () => {
+    const months = [month('2026-10', 10), month('2026-11', 40), month('2026-12', 12)];
+    expect(fullMonths(months, { from: '2026-10-15', to: '2026-12-09' }).map((m) => m.key)).toEqual(['2026-11']);
+    expect(fullMonths(months, { from: '2026-10-05', to: '2026-12-27' }).map((m) => m.key)).toEqual(['2026-10', '2026-11', '2026-12']);
+    expect(fullMonths(months, { from: '2026-10-06', to: '2026-12-26' }).map((m) => m.key)).toEqual(['2026-11']);
+  });
+
+  it('scales the full months up to a year', () => {
+    const months = [month('2026-10', 10), month('2026-11', 40, 13000), month('2026-12', 12)];
+    expect(project(months, { from: '2026-10-15', to: '2026-12-09' })).toEqual({
+      months: ['2026-11'],
+      monthJourneys: [40],
+      scale: 12,
+      journeys: 480,
+      spent: 156000,
+    });
+  });
+
+  it('projects nothing without a full month', () => {
+    expect(project([month('2026-11', 20)], { from: '2026-11-03', to: '2026-11-20' })).toBeUndefined();
+  });
+
+  it('projects nothing for a year of history', () => {
+    const year = monthRange('2025-12-01', '2026-10-31').map((k) => month(k, 50));
+    expect(year).toHaveLength(11);
+    expect(project(year, { from: '2025-12-01', to: '2026-10-31' })).toBeUndefined();
+  });
+
+  it('projects the sample exports from their three full months', () => {
+    expect(computeStats(all.rows).projection).toMatchObject({
+      months: ['2026-09', '2026-10', '2026-11'],
+      scale: 4,
+      journeys: 304,
+      spent: (820 + 5225 + 17680) * 4,
+    });
+  });
+
+  it('leaves commute estimates alone', () => {
+    expect(estimateFromCommute({ from: 'A', to: 'B', daysPerWeek: 5, weeksPerYear: 46, fare: 300 }).projection).toBeUndefined();
   });
 });

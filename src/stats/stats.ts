@@ -1,4 +1,4 @@
-import type { MonthStat, Row, Stats } from '../types';
+import type { MonthStat, Projection, Row, Stats } from '../types';
 
 const isJourney = (r: Row) => r.kind === 'rail' || r.kind === 'bus';
 
@@ -24,6 +24,42 @@ export function monthRange(first: string, last: string): string[] {
     }
   }
   return out;
+}
+
+/** A first or last month counts as full if the data reaches within this many days of its edge. */
+export const EDGE_DAYS = 4;
+/** Histories spanning this many months or more are treated as a year, so nothing is projected. */
+export const YEAR_MONTHS = 11;
+
+const daysInMonth = (key: string) => new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)), 0)).getUTCDate();
+
+/**
+ * Months the history fully covers. Months in the middle always count. The first and last count
+ * only if the data starts or ends within a few days of the month's edge, so a history that starts
+ * on the 20th doesn't drag the monthly average down.
+ */
+export function fullMonths(months: MonthStat[], period: { from: string; to: string }): MonthStat[] {
+  const startGap = Number(period.from.slice(8, 10)) - 1;
+  return months.filter((m, i) => {
+    if (i === 0 && startGap > EDGE_DAYS) return false;
+    if (i === months.length - 1 && daysInMonth(m.key) - Number(period.to.slice(8, 10)) > EDGE_DAYS) return false;
+    return true;
+  });
+}
+
+/** Scale a short history up to a year, from its full months. Undefined for a year or more, or no full month. */
+export function project(months: MonthStat[], period: { from: string; to: string }): Projection | undefined {
+  if (months.length >= YEAR_MONTHS) return undefined;
+  const full = fullMonths(months, period);
+  if (full.length === 0) return undefined;
+  const scale = 12 / full.length;
+  return {
+    months: full.map((m) => m.key),
+    monthJourneys: full.map((m) => m.journeys),
+    scale,
+    journeys: Math.round(full.reduce((sum, m) => sum + m.journeys, 0) * scale),
+    spent: Math.round(full.reduce((sum, m) => sum + m.spent, 0) * scale),
+  };
 }
 
 function top<T>(counts: Map<string, { item: T; count: number }>): { item: T; count: number } | undefined {
@@ -108,5 +144,6 @@ export function computeStats(rows: Row[]): Stats {
     spent,
     freeJourneys: journeys.filter((r) => r.amount === 0 && r.capped).length,
     incomplete: journeys.filter((r) => r.incomplete).length,
+    projection: project(months, period),
   };
 }
