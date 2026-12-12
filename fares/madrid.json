@@ -1,0 +1,57 @@
+{
+  "kind": "comparison",
+  "id": "madrid",
+  "city": "Madrid",
+  "network": "Madrid Metro",
+  "lineColour": "#00783c",
+  "currency": "EUR",
+  "currencySymbol": "€",
+  "lastChecked": "2026-12-12",
+  "exchange": {
+    "gbpPerUnit": 0.83505,
+    "date": "2026-12-11",
+    "source": "European Central Bank euro reference rate",
+    "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+  },
+  "ageBands": [
+    {
+      "id": "adult",
+      "label": "26 to 64",
+      "default": true,
+      "pass": {
+        "name": "Abono Transporte, Zone A",
+        "price": 32.70,
+        "listPrice": 56.20,
+        "url": "https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/"
+      }
+    },
+    {
+      "id": "young",
+      "label": "Under 26",
+      "pass": {
+        "name": "Abono Joven, all zones",
+        "price": 10.00,
+        "listPrice": 20.00,
+        "url": "https://www.crtm.es/billetes-y-tarifas/buscador/abono-joven/"
+      }
+    }
+  ],
+  "multiTicket": {
+    "name": "10-journey ticket",
+    "journeys": 10,
+    "price": 7.30,
+    "listPrice": 12.50,
+    "url": "https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes/"
+  },
+  "sources": [
+    {
+      "label": "Consorcio Regional de Transportes de Madrid: fares",
+      "url": "https://www.crtm.es/billetes-y-tarifas"
+    },
+    {
+      "label": "CRTM, 9 December 2026: discounts kept for 2027",
+      "url": "https://www.crtm.es/comunicacion/sala-de-prensa/noticias/noticias/09122026-la-comunidad-de-madrid-fija-en-1-50-euros-el-billete-sencillo-de-metro-en-la-zona-a-y-mantiene-los-descuentos-del-transporte-publico-en-2027/?lang=es"
+    }
+  ],
+  "notes": "Prices include the 40% discount on the Abono and 10-journey ticket (50% on the Abono Joven) that Madrid renews year by year; confirmed for all of 2026 and approved for 2027. The Abono Joven runs from age 15 to the day you turn 26. Each London journey is counted as one trip on a 10-journey ticket; CRTM does not publish a transfer rule, so a metro-to-bus change may cost a second trip."
+}

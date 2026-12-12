@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TfL Wrapped: design mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&family=Hammersmith+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ffffff;
+    --ink: #0b1f8f;          /* station-name blue: all headings and figures */
+    --body: #1d2233;         /* running text */
+    --muted: #5a6072;
+    --london: #dc241f;       /* the line we draw */
+    --madrid: #00783c;       /* the line that joins at the interchange */
+    --rule: #d9dce6;
+    --wash: #f3f5fb;
+    --line-w: 10px;
+    --trunk-x: 22px;         /* left edge of the trunk */
+    --gutter: 68px;          /* where content starts */
+    --display: "Hammersmith One", "Gill Sans", "Gill Sans MT", sans-serif;
+    --text: "Cabin", "Gill Sans", "Gill Sans MT", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: #e9ebf2; }
+  body {
+    margin: 0 auto; max-width: 420px; min-height: 100vh;
+    background: var(--paper); color: var(--body);
+    font: 400 17px/1.5 var(--text);
+    overflow-x: hidden;
+  }
+  h1, h2, .figure, .name { font-family: var(--display); font-weight: 400; color: var(--ink); }
+  h1 { font-size: 44px; line-height: 1.02; margin: 0 0 14px; letter-spacing: -0.01em; }
+  h2 { font-size: 27px; line-height: 1.15; margin: 0 0 8px; }
+  p { margin: 0 0 12px; max-width: 34ch; }
+  a { color: var(--ink); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid #ffb100; outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ---- the line ---- */
+  .stop { position: relative; padding: 0 22px 56px var(--gutter); }
+  .stop::before {            /* trunk */
+    content: ""; position: absolute; left: var(--trunk-x); width: var(--line-w);
+    top: 0; bottom: 0; background: var(--london);
+  }
+  .stop > .tick {            /* station tick, pointing at its name */
+    position: absolute; left: calc(var(--trunk-x) + var(--line-w)); top: 11px;
+    width: 11px; height: var(--line-w); background: var(--london);
+  }
+  .stop.first { padding-top: 44px; }
+  .stop.first::before { top: 58px; }
+  .stop.first > .terminus {
+    position: absolute; left: calc(var(--trunk-x) - 10px); top: 54px;
+    width: 30px; height: 8px; background: var(--london);
+  }
+  .skipped::before {
+    background: repeating-linear-gradient(to bottom, var(--london) 0 10px, transparent 10px 18px);
+  }
+  .skipped { padding-top: 6px; padding-bottom: 34px; color: var(--muted); font-size: 14px; }
+
+  /* ---- landing ---- */
+  .lede { font-size: 19px; line-height: 1.4; color: var(--body); }
+  .private {
+    border-left: 4px solid var(--ink); background: var(--wash);
+    padding: 12px 14px; margin: 18px 0 0; font-size: 15.5px; max-width: none;
+  }
+  .private strong { color: var(--ink); }
+
+  .drop {
+    display: block; width: 100%; margin: 14px 0 10px; padding: 22px 16px;
+    border: 2px dashed var(--ink); border-radius: 6px; background: var(--paper);
+    font: 600 17px/1.3 var(--text); color: var(--ink); text-align: left; cursor: pointer;
+  }
+  .drop small { display: block; font-weight: 400; color: var(--muted); font-size: 14.5px; margin-top: 4px; }
+  details { margin: 0 0 6px; font-size: 15.5px; }
+  summary { cursor: pointer; color: var(--ink); font-weight: 600; padding: 6px 0; }
+  ol.steps { margin: 6px 0 0; padding-left: 20px; }
+  ol.steps li { margin-bottom: 6px; padding-left: 2px; }
+  ol.steps li::marker { font-family: var(--display); color: var(--ink); }
+
+  form.commute { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 12px; margin-top: 14px; }
+  form.commute label { font-size: 14.5px; font-weight: 600; color: var(--body); display: block; }
+  form.commute .wide { grid-column: 1 / -1; }
+  form.commute input {
+    width: 100%; margin-top: 4px; padding: 11px 12px; font: 400 17px var(--text);
+    border: 2px solid var(--ink); border-radius: 4px; color: var(--body); background: var(--paper);
+  }
+  .btn {
+    display: inline-block; padding: 13px 18px; border: 0; border-radius: 4px;
+    background: var(--ink); color: #fff; font: 600 17px var(--text); cursor: pointer;
+  }
+  .btn.wide { width: 100%; }
+  .quiet { font-size: 15.5px; margin-top: 14px; }
+
+  /* ---- stat stations ---- */
+  .figure { font-size: 92px; line-height: 0.95; margin: 6px 0 6px; letter-spacing: -0.02em; }
+  .figure.mid { font-size: 56px; }
+  .aside { color: var(--muted); font-size: 16px; }
+
+  /* spurs: bars drawn as branch lines leaving the trunk, each ending in a terminus bar */
+  .spurs { list-style: none; margin: 22px 0 0; padding: 0;
+           margin-left: calc(-1 * (var(--gutter) - var(--trunk-x) - var(--line-w))); }
+  .spurs li { display: flex; align-items: center; height: 27px; }
+  .spur {
+    position: relative; height: var(--line-w); background: var(--london); flex: none;
+    width: calc(var(--v) * 0.6%);
+    transform-origin: left center;
+  }
+  .spur::after {             /* terminus */
+    content: ""; position: absolute; right: -3px; top: -6px; width: 5px; height: 22px; background: inherit;
+  }
+  .spurs .lab { margin-left: 14px; font-size: 15px; white-space: nowrap; color: var(--muted); }
+  .spurs .lab b { font-family: var(--display); font-weight: 400; color: var(--ink); font-size: 17px; margin-left: 4px; }
+  .spurs li.peak .lab { color: var(--body); }
+
+  /* ---- interchange ---- */
+  .interchange { padding-top: 118px; padding-left: 78px; }
+  .interchange .ring {
+    position: absolute; left: 15px; top: 122px; width: 36px; height: 24px;
+    border: 4px solid #111528; border-radius: 12px; background: var(--paper); z-index: 2;
+  }
+  .m-in, .m-out { position: absolute; left: 0; width: 120px; height: 110px; overflow: visible; }
+  .m-in { top: 0; } .m-out { bottom: 0; }
+  .m-run { position: absolute; left: 34px; width: var(--line-w); top: 108px; bottom: 108px; background: var(--madrid); }
+  .m-far { position: absolute; left: 118px; right: 0; height: var(--line-w); background: var(--madrid); }
+  .m-far.in { top: 20px; } .m-far.out { bottom: 20px; }
+  .m-label { position: absolute; right: 22px; top: 38px; font: 400 15px var(--display); color: var(--madrid); }
+
+  .seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; margin: 10px 0 4px; }
+  .seg button { border: 0; background: var(--paper); color: var(--ink); font: 600 15px var(--text); padding: 9px 14px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .versus { list-style: none; padding: 0; margin: 22px 0 0 -34px; }
+  .versus li { margin-bottom: 18px; }
+  .versus .row { display: flex; align-items: center; height: 26px; }
+  .versus .spur { width: calc(var(--v) * 0.68%); }
+  .versus .madrid .spur { background: var(--madrid); }
+  .versus .who { margin-left: 34px; font-size: 15px; color: var(--muted); }
+  .versus .amt { margin-left: 14px; font: 400 24px var(--display); color: var(--ink); }
+  .saving { font: 400 30px/1.15 var(--display); color: var(--ink); margin: 20px 0 12px; max-width: 12ch; }
+  .small { font-size: 13.5px; line-height: 1.45; color: var(--muted); max-width: 40ch; }
+  .interchange { padding-bottom: 130px; }
+
+  .note { background: #fff7d6; border: 1px solid #e6d27a; color: #4a3f00; font-size: 13.5px; padding: 8px 12px; margin: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .grow .spur { transform: scaleX(0); transition: transform 700ms cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i, 0) * 45ms); }
+    .grow.in .spur { transform: scaleX(1); }
+    .grow .lab, .grow .amt { opacity: 0; transition: opacity 300ms; transition-delay: calc(var(--i, 0) * 45ms + 450ms); }
+    .grow.in .lab, .grow.in .amt { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<p class="note">Design mockup. Figures are made up; nothing here is wired to real data yet.</p>
+
+<main>
+  <!-- LANDING -->
+  <section class="stop first" aria-labelledby="t">
+    <span class="terminus" aria-hidden="true"></span>
+    <h1 id="t">TfL Wrapped</h1>
+    <p class="lede">Your year of London travel, drawn as one Tube line. Each stop is a number about how you got around.</p>
+    <p class="private"><strong>Your file stays on your device.</strong> It’s read in your browser. Nothing is uploaded, stored, or sent anywhere.</p>
+  </section>
+
+  <section class="stop" aria-labelledby="up">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="up">Upload your journey history</h2>
+    <p>For contactless cards and phones. TfL keeps up to 13 months.</p>
+    <button class="drop" type="button">Choose CSV files
+      <small>Or drop them here. Several at once is fine: one per month, or more than one card.</small>
+    </button>
+    <details>
+      <summary>How to get your CSV</summary>
+      <ol class="steps">
+        <li>Sign in at contactless.tfl.gov.uk.</li>
+        <li>Open Journey &amp; payment history.</li>
+        <li>Choose the date range.</li>
+        <li>Download the CSV.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="stop" aria-labelledby="co">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="co">Or enter your commute</h2>
+    <p>For Oyster cards, which only keep about eight weeks. We’ll estimate your year from a typical week.</p>
+    <form class="commute" onsubmit="return false">
+      <label class="wide">From<input type="text" value="Stratford" autocomplete="off"></label>
+      <label class="wide">To<input type="text" placeholder="Start typing a station" autocomplete="off"></label>
+      <label>Days a week<input type="number" value="4" min="1" max="7" inputmode="numeric"></label>
+      <label>Weeks a year<input type="number" value="46" min="1" max="52" inputmode="numeric"></label>
+      <button class="btn wide" type="submit">Estimate my year</button>
+    </form>
+    <p class="quiet"><a href="#j">Try it with sample data</a></p>
+  </section>
+
+  <!-- STATION 1 -->
+  <section class="stop" aria-labelledby="j" id="jsec">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="j">Journeys made</h2>
+    <p class="figure">585</p>
+    <p class="aside">About 11 a week, between December 2025 and November 2026.</p>
+
+    <ul class="spurs grow" aria-label="Journeys by month">
+      <li style="--v:73;--i:0"><span class="spur"></span><span class="lab">Dec <b>44</b></span></li>
+      <li style="--v:87;--i:1"><span class="spur"></span><span class="lab">Jan <b>52</b></span></li>
+      <li style="--v:80;--i:2"><span class="spur"></span><span class="lab">Feb <b>48</b></span></li>
+      <li style="--v:92;--i:3"><span class="spur"></span><span class="lab">Mar <b>55</b></span></li>
+      <li style="--v:68;--i:4"><span class="spur"></span><span class="lab">Apr <b>41</b></span></li>
+      <li style="--v:95;--i:5"><span class="spur"></span><span class="lab">May <b>57</b></span></li>
+      <li class="peak" style="--v:100;--i:6"><span class="spur"></span><span class="lab">Jun <b>60</b>, your busiest</span></li>
+      <li style="--v:63;--i:7"><span class="spur"></span><span class="lab">Jul <b>38</b></span></li>
+      <li style="--v:48;--i:8"><span class="spur"></span><span class="lab">Aug <b>29</b></span></li>
+      <li style="--v:90;--i:9"><span class="spur"></span><span class="lab">Sep <b>54</b></span></li>
+      <li style="--v:82;--i:10"><span class="spur"></span><span class="lab">Oct <b>49</b></span></li>
+      <li style="--v:97;--i:11"><span class="spur"></span><span class="lab">Nov <b>58</b></span></li>
+    </ul>
+  </section>
+
+  <section class="stop skipped" aria-label="Not mocked up">
+    <p>Most common journey and Total spent sit here. Not mocked up.</p>
+  </section>
+
+  <!-- INTERCHANGE -->
+  <section class="stop interchange" aria-labelledby="x">
+    <svg class="m-in" viewBox="0 0 120 110" aria-hidden="true"><path d="M120 25 H84 L39 70 V110" fill="none" stroke="#00783c" stroke-width="10" stroke-linejoin="round"/></svg>
+    <span class="m-far in" aria-hidden="true"></span>
+    <span class="m-label" aria-hidden="true">Madrid Metro</span>
+    <span class="m-run" aria-hidden="true"></span>
+    <span class="ring" aria-hidden="true"></span>
+
+    <h2 id="x">Change here for Madrid</h2>
+    <p>The same year of travel, on Madrid’s monthly pass.</p>
+
+    <div class="seg" role="group" aria-label="Your age">
+      <button type="button" aria-pressed="true">26 to 64</button>
+      <button type="button" aria-pressed="false">Under 26</button>
+    </div>
+
+    <ul class="versus grow" aria-label="Cost of your year: London against Madrid">
+      <li class="london" style="--i:0">
+        <span class="who">London, what you paid</span>
+        <div class="row"><span class="spur" style="--v:100"></span><span class="amt">£1,872</span></div>
+      </li>
+      <li class="madrid" style="--i:4">
+        <span class="who">Madrid, 12 monthly passes</span>
+        <div class="row"><span class="spur" style="--v:17.5"></span><span class="amt">£328</span></div>
+      </li>
+    </ul>
+
+    <p class="saving">You’d have saved £1,544.</p>
+    <p class="small">Madrid: Abono Transporte, Zone A, €32.70 a month, or 10-journey tickets where those work out cheaper. €1 = £0.835, the ECB rate on 11 December 2026. Fares checked at crtm.es on 12 December 2026.</p>
+
+    <span class="m-far out" aria-hidden="true"></span>
+    <svg class="m-out" viewBox="0 0 120 110" aria-hidden="true"><path d="M39 0 V40 L84 85 H120" fill="none" stroke="#00783c" stroke-width="10" stroke-linejoin="round"/></svg>
+  </section>
+
+  <section class="stop skipped" aria-label="Not mocked up" style="padding-bottom:60px">
+    <p>Terminus: the share card. Not mocked up.</p>
+  </section>
+</main>
+
+<script>
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.35 });
+  document.querySelectorAll('.grow').forEach(el => io.observe(el));
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+</script>
+</body>
+</html>

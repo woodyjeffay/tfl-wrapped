@@ -1,0 +1,6 @@
+node_modules
+dist
+.DS_Store
+# Real journey exports must never be committed. Scrubbed copies live in tests/fixtures.
+/*.csv
+.claude
