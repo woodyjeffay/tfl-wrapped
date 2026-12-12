@@ -1,6 +1,6 @@
 import { num, pounds } from '../format';
 
-export const APP_NAME = 'Tapped';
+export const APP_NAME = 'TfL Wrapped';
 
 /** What goes on a share card. Totals only: no stations, dates, or card details. */
 export interface CardData {
@@ -190,7 +190,7 @@ export function cardBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   );
 }
 
-export const cardFileName = (kind: CardKind) => `${APP_NAME.toLowerCase()}-${kind}-${CARD_SIZES[kind].width}x${CARD_SIZES[kind].height}.png`;
+export const cardFileName = (kind: CardKind) => `tfl-wrapped-${kind}-${CARD_SIZES[kind].width}x${CARD_SIZES[kind].height}.png`;
 
 /** True when this browser can hand a PNG to the system share sheet. */
 export function canShareFiles(): boolean {

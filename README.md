@@ -1,8 +1,8 @@
-# Tapped
+# TfL Wrapped
 
 A year of London travel, drawn as one Tube line. Drop in your TfL journey history and scroll from the first stop to the terminus: journeys made, your most common journey, what you spent, and what the same travel would have cost in Madrid.
 
-“Tapped” is a working title. The site is not affiliated with Transport for London.
+“TfL Wrapped” is a working title that borrows TfL’s and Spotify’s marks. The site is not affiliated with Transport for London.
 
 ## Privacy
 
