@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { compareCity, type CityConfig } from '../src/fares/compare';
-import { readdirSync, readFileSync } from 'node:fs';
-import madridJson from '../fares/madrid.json';
+import { CITIES } from '../src/fares/cities';
 
-const madrid = madridJson as CityConfig;
+const madrid = CITIES.find((c) => c.id === 'madrid')!;
 
 describe('Madrid config', () => {
   it('holds the fares, sources, and a dated exchange rate', () => {
@@ -68,13 +67,13 @@ describe('compareCity', () => {
 });
 
 describe('every city config', () => {
-  const dir = new URL('../fares/', import.meta.url);
-  const configs = readdirSync(dir)
-    .map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')))
-    .filter((c) => c.kind === 'comparison') as CityConfig[];
+  const configs = CITIES;
 
   it('has several cities and exactly one default', () => {
     expect(configs.length).toBeGreaterThanOrEqual(6);
+    expect(configs[0].id).toBe('madrid');
+    // One shared conversion for every euro city.
+    expect(new Set(configs.map((c) => JSON.stringify(c.exchange))).size).toBe(1);
     expect(configs.filter((c) => c.default).map((c) => c.id)).toEqual(['madrid']);
     expect(new Set(configs.map((c) => c.id)).size).toBe(configs.length);
   });
@@ -98,7 +97,15 @@ describe('every city config', () => {
     expect(cost('lisbon')).toBe(3000 * 12);
     expect(cost('berlin')).toBe(6300 * 12);
     expect(cost('paris')).toBe(9080 * 12);
-    expect(cost('luxembourg')).toBe(0);
+    expect(cost('dublin')).toBe(9600 * 12);
+  });
+
+  it('uses an age band’s own per-journey fare where it has one', () => {
+    const dublin = configs.find((c) => c.id === 'dublin')!;
+    // 30 journeys: adults pay 30 × €2.00, young adults 30 × €1.00; both beat the monthly ticket.
+    expect(compareCity([30], dublin).months[0]).toMatchObject({ choice: 'tickets', cost: 6000 });
+    expect(compareCity([30], dublin, 'young').months[0]).toMatchObject({ choice: 'tickets', cost: 3000 });
+    expect(compareCity([60], dublin, 'young').months[0]).toMatchObject({ choice: 'pass', cost: 4800 });
   });
 
   it('says when a city has no pass for the age band asked for', () => {

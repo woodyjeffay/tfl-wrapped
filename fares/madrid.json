@@ -8,12 +8,6 @@
   "currency": "EUR",
   "currencySymbol": "€",
   "lastChecked": "2026-12-12",
-  "exchange": {
-    "gbpPerUnit": 0.83505,
-    "date": "2026-12-11",
-    "source": "European Central Bank euro reference rate",
-    "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
-  },
   "ageBands": [
     {
       "id": "adult",

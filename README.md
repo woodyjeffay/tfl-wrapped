@@ -1,6 +1,6 @@
 # TfL Wrapped
 
-A year of London travel, drawn as one Tube line. Drop in your TfL journey history and scroll from the first stop to the terminus: journeys made, your most common journey, what you spent, and what the same travel would have cost in Madrid, Barcelona, Lisbon, Berlin, Paris, and Luxembourg.
+A year of London travel, drawn as one Tube line. Drop in your TfL journey history and scroll from the first stop to the terminus: journeys made, your most common journey, what you spent, and what the same travel would have cost in Madrid, Barcelona, Lisbon, Berlin, Paris, and Dublin.
 
 “TfL Wrapped” is a working title that borrows TfL’s and Spotify’s marks. The site is not affiliated with Transport for London.
 
@@ -29,14 +29,15 @@ npm run build    # type-check and build to dist/
 | `src/parse/` | CSV reader, contactless and Oyster row parsers, station-name normalising, de-duplication |
 | `src/stats/` | Stats from parsed rows, and the commute estimate |
 | `src/fares/` | Pass-based city comparison; loads every city config in `fares/` |
-| `fares/<city>.json` | One file per comparison city: fares, sources, last-checked date, and the fixed exchange rate |
+| `fares/<city>.json` | One file per comparison city: fares, sources, and last-checked date |
+| `fares/exchange.json` | The one fixed exchange rate per currency, with its source and date, shared by every city |
 | `fares/london.json` | Peak pay-as-you-go singles by zone, used only for the commute estimate |
 | `src/ui/` | Landing page, the scrolling line, the stations, and the share card |
 | `tests/fixtures/` | Real contactless exports with stations swapped and times shifted |
 
 ### The comparison
 
-For each month with any travel, the city’s cost is the cheaper of one monthly pass or enough 10-journey tickets to cover that month’s journeys. Journeys are not repriced one by one. The total is converted at the fixed rate in the config.
+For each month with any travel, the city’s cost is the cheaper of one monthly pass or enough 10-journey tickets to cover that month’s journeys. Journeys are not repriced one by one. The total is converted at the fixed rate in `fares/exchange.json`.
 
 ### Adding a city
 
@@ -44,7 +45,7 @@ Add `fares/<city>.json` in the same shape as `fares/madrid.json`, with `"kind": 
 
 ### Keeping fares current
 
-Madrid’s and Barcelona’s discounts are renewed year by year, Paris rises to €93.40 on 1 January 2027, and Berlin’s Deutschlandticket is due to be index-linked. Before each release, check each city’s prices at the source in its config, then update the prices, `lastChecked`, and the exchange rate and its date.
+Madrid’s and Barcelona’s discounts are renewed year by year, Paris rises to €93.40 on 1 January 2027, Dublin’s fares rise in January 2027 (monthly ticket to €110), and Berlin’s Deutschlandticket is due to be index-linked. Before each release, check each city’s prices at the source in its config, then update the prices and `lastChecked`, and the rate and its date in `fares/exchange.json`.
 
 ## Known limits
 

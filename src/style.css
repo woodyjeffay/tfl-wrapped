@@ -180,3 +180,4 @@ form.commute p { margin: 0; max-width: none; }
 .figure, .amt, .saving, .spurs .lab b, .also b, .versus .amt { font-family: var(--text); font-weight: 700; }
 .figure { letter-spacing: -0.03em; }
 .versus .spur.none + .amt { margin-left: 34px; }
+.hint { margin: 8px 0 0; }

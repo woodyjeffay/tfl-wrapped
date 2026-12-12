@@ -1,3 +1,10 @@
+export interface MultiTicket {
+  name: string;
+  journeys: number;
+  price: number;
+  url: string;
+}
+
 export interface CityConfig {
   kind: 'comparison';
   id: string;
@@ -10,8 +17,15 @@ export interface CityConfig {
   currencySymbol: string;
   lastChecked: string;
   exchange: { gbpPerUnit: number; date: string; source: string; url: string };
-  ageBands: { id: string; label: string; default?: boolean; pass: { name: string; price: number; url: string } }[];
-  multiTicket: { name: string; journeys: number; price: number; url: string };
+  ageBands: {
+    id: string;
+    label: string;
+    default?: boolean;
+    pass: { name: string; price: number; url: string };
+    /** Set when this age band pays a different per-journey fare from the city's usual one. */
+    multiTicket?: MultiTicket;
+  }[];
+  multiTicket: MultiTicket;
   sources: { label: string; url: string }[];
   notes: string;
 }
@@ -28,6 +42,8 @@ export interface Comparison {
   bandId: string;
   /** False when the city has no pass for the age band asked for, so the default was used. */
   bandMatched: boolean;
+  /** The per-journey ticket used for this age band. */
+  multiTicket: MultiTicket;
   months: MonthCost[];
   passMonths: number;
   ticketMonths: number;
@@ -47,11 +63,12 @@ const cents = (amount: number) => Math.round(amount * 100);
 export function compareCity(monthlyJourneys: number[], city: CityConfig, bandId?: string): Comparison {
   const band = city.ageBands.find((b) => b.id === bandId) ?? city.ageBands.find((b) => b.default) ?? city.ageBands[0];
   const pass = cents(band.pass.price);
-  const ticket = cents(city.multiTicket.price);
+  const multi = band.multiTicket ?? city.multiTicket;
+  const ticket = cents(multi.price);
 
   const months: MonthCost[] = monthlyJourneys.map((journeys) => {
     if (journeys <= 0) return { journeys: 0, cost: 0, choice: 'none' };
-    const tickets = Math.ceil(journeys / city.multiTicket.journeys) * ticket;
+    const tickets = Math.ceil(journeys / multi.journeys) * ticket;
     return tickets < pass ? { journeys, cost: tickets, choice: 'tickets' } : { journeys, cost: pass, choice: 'pass' };
   });
 
@@ -60,6 +77,7 @@ export function compareCity(monthlyJourneys: number[], city: CityConfig, bandId?
     city,
     bandId: band.id,
     bandMatched: bandId === undefined || band.id === bandId,
+    multiTicket: multi,
     months,
     passMonths: months.filter((m) => m.choice === 'pass').length,
     ticketMonths: months.filter((m) => m.choice === 'tickets').length,

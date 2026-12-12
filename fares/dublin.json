@@ -1,0 +1,58 @@
+{
+  "kind": "comparison",
+  "id": "dublin",
+  "city": "Dublin",
+  "network": "Dublin bus, Luas, and DART",
+  "lineColour": "#2a6fbb",
+  "currency": "EUR",
+  "currencySymbol": "€",
+  "lastChecked": "2026-12-12",
+  "ageBands": [
+    {
+      "id": "adult",
+      "label": "26 to 64",
+      "default": true,
+      "pass": {
+        "name": "Zone 1 monthly ticket",
+        "price": 96.00,
+        "url": "https://www.transportforireland.ie/fares/new-fare-zones/"
+      }
+    },
+    {
+      "id": "young",
+      "label": "Under 26",
+      "pass": {
+        "name": "Young Adult Zone 1 monthly ticket",
+        "price": 48.00,
+        "url": "https://www.transportforireland.ie/fares/new-fare-zones/"
+      },
+      "multiTicket": {
+        "name": "Young Adult 90-minute Leap fare",
+        "journeys": 1,
+        "price": 1.00,
+        "url": "https://www.transportforireland.ie/fares/leap-card/tfi-90-minute-fare/"
+      }
+    }
+  ],
+  "multiTicket": {
+    "name": "90-minute Leap fare",
+    "journeys": 1,
+    "price": 2.00,
+    "url": "https://www.transportforireland.ie/fares/leap-card/tfi-90-minute-fare/"
+  },
+  "sources": [
+    {
+      "label": "Transport for Ireland: fare zones and monthly tickets",
+      "url": "https://www.transportforireland.ie/fares/new-fare-zones/"
+    },
+    {
+      "label": "Transport for Ireland: 90-minute fare",
+      "url": "https://www.transportforireland.ie/fares/leap-card/tfi-90-minute-fare/"
+    },
+    {
+      "label": "National Transport Authority: fares determination, September 2026",
+      "url": "https://www.nationaltransport.ie/wp-content/uploads/2026/09/NTA-FARES-DETERMINATION-2026.pdf"
+    }
+  ],
+  "notes": "The Zone 1 ticket covers bus, Luas, DART, and commuter rail in the Dublin city zone. The 90-minute fare lets you change between them on one payment. Leap also caps spending at €24 a week (€12 for young adults), which this comparison does not apply, so light months may be slightly overstated. The Young Adult card is for ages 19 to 25 and runs until your 26th birthday. Fares rise in January 2027: the adult monthly ticket to €110 and the 90-minute fare to €2.30."
+}

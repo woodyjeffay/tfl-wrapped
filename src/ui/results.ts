@@ -162,6 +162,7 @@ function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
     <div class="reveal">${tag(stats)}
       <p>The same ${spanName(stats.months.length, stats.estimated)} of travel, at ${many ? 'other cities’' : `${esc(cities[0].city)}’s`} prices.</p>
       ${bands}
+      ${many ? '<p class="small hint">Choose a city to see how its figure is worked out.</p>' : ''}
       <ul class="versus grow" aria-label="Cost of your travel: London against ${many ? 'other cities' : esc(cities[0].city)}">
         <li class="london" style="--i:0">
           <span class="who">London, ${stats.estimated ? 'our estimate' : 'what you paid'}</span>
@@ -169,11 +170,10 @@ function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
         </li>
         ${rows}
       </ul>
-      ${many ? '<p class="small">Choose a city to see how its figure is worked out.</p>' : ''}
       <p class="saving" data-out="saving" aria-live="polite"></p>
       <p class="small" data-out="method"></p>
       <p class="small" data-out="rate"></p>
-      <details><summary>More about <span data-out="city2"></span>’s fares</summary><p class="small" data-out="notes"></p></details>
+      <details><summary>More about <span data-out="city2"></span>’s fares</summary><p class="small" data-out="checked"></p><p class="small" data-out="notes"></p></details>
     </div>
   </section>`;
 }
@@ -268,9 +268,9 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
     if (c.passMonths > 0) parts.push(plural(c.passMonths, 'monthly pass', 'monthly passes'));
     if (c.ticketMonths > 0) parts.push(`${plural(c.ticketMonths, 'month')} on tickets`);
     const tickets =
-      city.multiTicket.journeys > 1
-        ? `enough ${city.multiTicket.name}s at ${money(city.multiTicket.price)} each to cover that month’s journeys`
-        : `the ${city.multiTicket.name} of ${money(city.multiTicket.price)} for every journey`;
+      c.multiTicket.journeys > 1
+        ? `enough ${c.multiTicket.name}s at ${money(c.multiTicket.price)} each to cover that month’s journeys`
+        : `the ${c.multiTicket.name} of ${money(c.multiTicket.price)} for every journey`;
     const fallback = c.bandMatched ? '' : ` We found no comparable under-26 pass for ${city.city}, so this is the adult price.`;
     out('method').textContent =
       band.pass.price === 0
@@ -278,15 +278,17 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
         : `${city.city}: for each month you travelled, we take whichever is cheaper: one ${band.pass.name} at ${money(band.pass.price)}, or ${tickets}. ` +
           `That comes to ${localMoney(c.totalLocal, city.currencySymbol)}, from ${parts.join(' and ')}.${fallback}`;
 
+    out('rate').textContent = `${city.currencySymbol}1 = £${city.exchange.gbpPerUnit.toFixed(3)}, the ${city.exchange.source} on ${longDate(city.exchange.date)}.`;
+
     const host = new URL(city.sources[0].url).host.replace(/^www\./, '');
-    const rate = out('rate');
-    rate.textContent = `${city.currencySymbol}1 = £${city.exchange.gbpPerUnit.toFixed(3)}, the ${city.exchange.source} on ${longDate(city.exchange.date)}. Fares last checked on ${longDate(city.lastChecked)} at `;
+    const checked = out('checked');
+    checked.textContent = `Fares last checked on ${longDate(city.lastChecked)} at `;
     const link = document.createElement('a');
     link.href = city.sources[0].url;
     link.rel = 'noopener noreferrer';
     link.target = '_blank';
     link.textContent = host;
-    rate.append(link, '.');
+    checked.append(link, '.');
 
     void fontsReady().then(() => {
       for (const canvas of root.querySelectorAll<HTMLCanvasElement>('[data-card]')) {
