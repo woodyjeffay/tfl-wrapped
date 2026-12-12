@@ -78,7 +78,6 @@ form.commute p { margin: 0; max-width: none; }
 .btn.second { background: var(--paper); color: var(--ink); }
 .btn.wide { width: 100%; }
 button.link { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.quiet { font-size: 15.5px; margin-top: 14px; }
 .error { color: #a1130f; font-weight: 600; font-size: 15.5px; max-width: none; }
 .small { font-size: 13.5px; line-height: 1.45; color: var(--muted); max-width: 42ch; }
 .small a { color: inherit; }
@@ -153,13 +152,11 @@ button.link { border: 0; background: none; padding: 0; font: inherit; color: var
 .cards { display: grid; gap: 22px; margin-top: 18px; }
 .card canvas { display: block; width: 100%; height: auto; border: 2px solid var(--wash); border-radius: 4px; }
 .card.story canvas { max-width: 230px; }
-.card h3 { font: 600 15px var(--text); margin: 0 0 8px; color: var(--body); }
 .card .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .card .btn { padding: 10px 14px; font-size: 15.5px; }
 .again { margin-top: 28px; }
 .foot { padding: 18px 22px 30px var(--gutter); font-size: 13.5px; color: var(--muted); }
 .foot p { max-width: 44ch; margin: 0; }
-.foot code { font-family: inherit; font-weight: 600; }
 
 /* ---- motion: the line reaches a station, then its stat appears ---- */
 @media (prefers-reduced-motion: no-preference) {

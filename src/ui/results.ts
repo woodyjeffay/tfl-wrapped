@@ -158,7 +158,7 @@ function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
     </div>
     <span class="city-label" aria-hidden="true" data-out="network"></span>
     <span class="ring" aria-hidden="true"></span>
-    <h2 id="s-city">Change here for <span data-out="city">…</span></h2>
+    <h2 id="s-city">Change here for<span data-out="city">…</span></h2>
     <div class="reveal">${tag(stats)}
       <p>The same ${spanName(stats.months.length, stats.estimated)} of travel, at ${many ? 'other cities’' : `${esc(cities[0].city)}’s`} prices.</p>
       ${bands}
@@ -181,18 +181,17 @@ function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
 function terminusHtml(): string {
   const share = canShareFiles();
   const card = (kind: CardKind) => `<div class="card ${kind}">
-      <h3>${CARD_SIZES[kind].label}</h3>
       <canvas data-card="${kind}" role="img" aria-label=""></canvas>
       <div class="actions">
-        <button class="btn" type="button" data-download="${kind}">Download PNG</button>
-        ${share ? `<button class="btn second" type="button" data-share="${kind}">Share</button>` : ''}
+        <button class="btn" type="button" data-download="${kind}" aria-label="Download the ${CARD_SIZES[kind].label} image">Download PNG</button>
+        ${share ? `<button class="btn second" type="button" data-share="${kind}" aria-label="Share the ${CARD_SIZES[kind].label} image">Share</button>` : ''}
       </div>
     </div>`;
   return `<section class="stop stat end" aria-labelledby="s-end">
     <span class="terminus-end" aria-hidden="true"></span>
     <h2 id="s-end">Terminus</h2>
     <div class="reveal">
-      <p>Your travel on a card. It shows totals only: no stations, no dates, and nothing about your card.</p>
+      <p>Share your results.</p>
       <p class="error" data-out="share-error" role="alert" hidden></p>
       <div class="cards">${card('story')}${card('link')}</div>
       <p class="again"><button class="btn second" type="button" data-again>Start again</button></p>
@@ -263,7 +262,7 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
 
     section.style.setProperty('--city', picked ? city.lineColour : '#7d8296');
     out('network').textContent = picked ? city.network : '';
-    out('city').textContent = picked ? city.city : '…';
+    out('city').textContent = picked ? ` ${city.city}` : '…';
     out('city2').textContent = city.city;
     out('notes').textContent = city.notes;
     out('saving').textContent = savingLine(cardData);

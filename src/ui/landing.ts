@@ -5,7 +5,6 @@ import { peakFare, type CommuteInput } from '../stats/commute';
 interface Handlers {
   onFiles(files: InputFile[]): void;
   onCommute(input: CommuteInput): void;
-  onSample(): void;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -108,6 +107,4 @@ export function initLanding(handlers: Handlers) {
     if (problem) return;
     handlers.onCommute({ from: a!.n, to: b!.n, daysPerWeek: d, weeksPerYear: w, fare: Math.round(f * 100) });
   });
-
-  $('sample').addEventListener('click', handlers.onSample);
 }

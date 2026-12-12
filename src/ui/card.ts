@@ -16,8 +16,8 @@ export interface CardData {
 }
 
 export const CARD_SIZES = {
-  story: { width: 1080, height: 1920, label: 'Story, 1080 × 1920' },
-  link: { width: 1200, height: 630, label: 'Link preview, 1200 × 630' },
+  story: { width: 1080, height: 1920, label: 'story (1080 × 1920)' },
+  link: { width: 1200, height: 630, label: 'link preview (1200 × 630)' },
 } as const;
 export type CardKind = keyof typeof CARD_SIZES;
 

@@ -8,10 +8,12 @@ A year of London travel, drawn as one Tube line. Drop in your TfL journey histor
 
 Everything happens in the browser. Files are read with `File.text()`, parsed in memory, and never uploaded, stored, or sent anywhere. There is no backend, no analytics, and no cookies. Fonts are bundled, so the page makes no third-party requests.
 
-## Two ways in
+## Ways in
 
 1. **Upload a CSV** from [contactless.tfl.gov.uk](https://contactless.tfl.gov.uk) (Journey & payment history). Several files at once is fine; repeated rows are counted once.
 2. **Enter a commute.** For Oyster users, whose history only goes back about eight weeks. The year is estimated from a typical week and labelled as an estimate throughout.
+
+For demos, add `#sample` to the page address to load made-up sample data.
 
 ## Run it
 

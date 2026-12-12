@@ -49,5 +49,7 @@ function fromFiles(files: InputFile[], sample = false) {
 initLanding({
   onFiles: (files) => fromFiles(files),
   onCommute: (commute) => show({ stats: estimateFromCommute(commute), commute }),
-  onSample: () => fromFiles(sampleFiles(), true),
 });
+
+// Made-up sample data for demos and screenshots, at the page address followed by #sample.
+if (location.hash === '#sample') fromFiles(sampleFiles(), true);
