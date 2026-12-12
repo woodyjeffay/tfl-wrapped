@@ -158,11 +158,11 @@ function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
     </div>
     <span class="city-label" aria-hidden="true" data-out="network"></span>
     <span class="ring" aria-hidden="true"></span>
-    <h2 id="s-city">Change here for <span data-out="city">${esc(cities[0].city)}</span></h2>
+    <h2 id="s-city">Change here for <span data-out="city">…</span></h2>
     <div class="reveal">${tag(stats)}
       <p>The same ${spanName(stats.months.length, stats.estimated)} of travel, at ${many ? 'other cities’' : `${esc(cities[0].city)}’s`} prices.</p>
       ${bands}
-      ${many ? '<p class="small hint">Choose a city to see how its figure is worked out.</p>' : ''}
+      ${many ? '<p class="small hint">Choose a city to see what you’d have saved and how its figure is worked out.</p>' : ''}
       <ul class="versus grow" aria-label="Cost of your travel: London against ${many ? 'other cities' : esc(cities[0].city)}">
         <li class="london" style="--i:0">
           <span class="who">London, ${stats.estimated ? 'our estimate' : 'what you paid'}</span>
@@ -173,7 +173,7 @@ function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
       <p class="saving" data-out="saving" aria-live="polite"></p>
       <p class="small" data-out="method"></p>
       <p class="small" data-out="rate"></p>
-      <details><summary>More about <span data-out="city2"></span>’s fares</summary><p class="small" data-out="checked"></p><p class="small" data-out="notes"></p></details>
+      <details data-out="more"><summary>More about <span data-out="city2"></span>’s fares</summary><p class="small" data-out="checked"></p><p class="small" data-out="notes"></p></details>
     </div>
   </section>`;
 }
@@ -216,7 +216,8 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
   const section = root.querySelector<HTMLElement>('.interchange')!;
   const list = root.querySelector<HTMLElement>('.versus')!;
   const monthly = stats.months.map((m) => m.journeys);
-  let cityId = cities[0].id;
+  // No city is chosen until the reader picks a bar. The share cards use the default city until then.
+  let cityId: string | undefined;
   let bandId: string | undefined;
   let cardData: CardData;
 
@@ -242,7 +243,10 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
         row.querySelector('.pick')!.setAttribute('aria-pressed', String(r.city.id === cityId));
       });
 
-    const c: Comparison = results.find((r) => r.city.id === cityId)!;
+    const picked = cityId !== undefined;
+    list.classList.toggle('unpicked', !picked);
+    for (const name of ['saving', 'method', 'rate', 'more']) out(name).hidden = !picked;
+    const c: Comparison = results.find((r) => r.city.id === (cityId ?? cities[0].id))!;
     const city = c.city;
     const band = city.ageBands.find((b) => b.id === c.bandId)!;
     const money = (amount: number) => localMoney(Math.round(amount * 100), city.currencySymbol);
@@ -257,9 +261,9 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
       saving: stats.spent - c.totalGbp,
     };
 
-    section.style.setProperty('--city', city.lineColour);
-    out('network').textContent = city.network;
-    out('city').textContent = city.city;
+    section.style.setProperty('--city', picked ? city.lineColour : '#7d8296');
+    out('network').textContent = picked ? city.network : '';
+    out('city').textContent = picked ? city.city : '…';
     out('city2').textContent = city.city;
     out('notes').textContent = city.notes;
     out('saving').textContent = savingLine(cardData);
