@@ -36,8 +36,15 @@ function show(view: View) {
 }
 
 function fromFiles(files: InputFile[], sample = false) {
-  const report = parseFiles(files);
-  const stats = computeStats(report.rows);
+  let report, stats;
+  try {
+    report = parseFiles(files);
+    stats = computeStats(report.rows);
+  } catch {
+    // The parser is meant to report bad rows, not throw. If it ever does, say so plainly.
+    showUploadError('Something in that file tripped us up, and we couldn’t read it.');
+    return;
+  }
   if (stats.journeys === 0) {
     const why = report.issues[0]?.reason ?? 'There were no journeys in it.';
     showUploadError(`We couldn’t find any journeys in ${files.length === 1 ? 'that file' : 'those files'}. ${why}`);

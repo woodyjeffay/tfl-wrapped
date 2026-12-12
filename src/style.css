@@ -31,7 +31,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 /* ---- the line ---- */
 .trunk {
   position: absolute; left: var(--trunk-x); top: 58px; width: var(--line-w); height: 0;
-  background: var(--london); z-index: 1;
+  background: var(--london); z-index: 1; transform-origin: top; transform: scaleY(0); will-change: transform;
 }
 .stop { position: relative; padding: 0 22px 56px var(--gutter); }
 .stop.first { padding-top: 44px; }

@@ -2,6 +2,9 @@ import type { InputFile } from '../parse';
 import { STATIONS, findStation } from '../parse/stations';
 import { peakFare, type CommuteInput } from '../stats/commute';
 
+const MAX_FILES = 40;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
 interface Handlers {
   onFiles(files: InputFile[]): void;
   onCommute(input: CommuteInput): void;
@@ -24,6 +27,10 @@ export function initLanding(handlers: Handlers) {
     const files = [...(list ?? [])];
     if (files.length === 0) return;
     showUploadError('');
+    // A month of journeys is a few kilobytes. These limits stop a wrong or huge file freezing the page.
+    if (files.length > MAX_FILES) return showUploadError(`That’s ${files.length} files. Choose up to ${MAX_FILES} at a time.`);
+    const tooBig = files.find((f) => f.size > MAX_FILE_BYTES);
+    if (tooBig) return showUploadError('One of those files is over 5 MB, which is too big to be a journey history.');
     try {
       // file.text() reads from disk into memory. Nothing leaves the browser.
       const read = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })));

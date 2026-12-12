@@ -6,7 +6,7 @@ A year of London travel, drawn as one Tube line. Drop in your TfL journey histor
 
 ## Privacy
 
-Everything happens in the browser. Files are read with `File.text()`, parsed in memory, and never uploaded, stored, or sent anywhere. There is no backend, no analytics, and no cookies. Fonts are bundled, so the page makes no third-party requests.
+Everything happens in the browser. Files are read with `File.text()`, parsed in memory, and never uploaded, stored, or sent anywhere. There is no backend, no analytics, and no cookies. Fonts are bundled, so the page makes no third-party requests. The built site also carries a content security policy with `connect-src 'none'`, so the browser itself refuses to send anything anywhere.
 
 ## Ways in
 

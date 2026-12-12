@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readCsv } from '../src/parse/csv';
-import { describeJourney, parseDate, parseFiles, parseMoney } from '../src/parse';
+import { MAX_ROWS, describeJourney, parseDate, parseFiles, parseMoney } from '../src/parse';
 import { normaliseStation } from '../src/parse/stations';
 
 const fixture = (name: string) => ({
@@ -169,5 +169,40 @@ describe('Oyster statements (historical layout, no real sample yet)', () => {
     expect(result.rows[3]).toMatchObject({ incomplete: true, to: undefined });
     // Top-ups are not spending; the refund cancels the maximum fare.
     expect(result.rows.reduce((s, r) => s + r.amount, 0)).toBe(360 + 175);
+  });
+});
+
+describe('hostile or broken input', () => {
+  const header = 'Date,Time,Journey,Charge (GBP),Capped,Notes';
+
+  it('rejects dates outside any plausible TfL history', () => {
+    expect(parseDate('01/01/0001')).toBeUndefined();
+    expect(parseDate('01/01/9999')).toBeUndefined();
+    const result = parseFiles([{ name: 'a.csv', text: `${header}\n01/01/0001,09:00,Bank to Angel,-3.10,N,\n01/01/9999,09:00,Bank to Angel,-3.10,N,\n` }]);
+    expect(result.rows).toHaveLength(0);
+    expect(result.issues).toHaveLength(2);
+  });
+
+  it('treats headings named after object internals as ordinary columns', () => {
+    const text = 'Date,Time,Journey,Charge (GBP),constructor,__proto__\n03/05/2026,09:00 - 09:10,Bank to Angel,-3.10,x,y\n';
+    expect(parseFiles([{ name: 'a.csv', text }]).rows).toHaveLength(1);
+  });
+
+  it('keeps markup in a file as plain text', () => {
+    const text = `${header}\n03/05/2026,09:00 - 09:10,<img src=x onerror=alert(1)> to Angel,-3.10,N,\n`;
+    expect(parseFiles([{ name: 'a.csv', text }]).rows[0].from).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('stops at the row limit and says so', () => {
+    const text = `${header}\n` + '03/05/2026,09:00,"Bus Journey, Route 25",-1.75,N,\n'.repeat(MAX_ROWS + 5);
+    const result = parseFiles([{ name: 'big.csv', text }]);
+    expect(result.rows).toHaveLength(MAX_ROWS);
+    expect(result.issues.at(-1)?.reason).toMatch(/stopped reading/);
+  });
+
+  it('copes with empty and binary-looking files', () => {
+    expect(parseFiles([{ name: 'empty.csv', text: '' }]).rows).toHaveLength(0);
+    expect(parseFiles([{ name: 'bin.csv', text: '\u0000\u0001PK\u0003\u0004"unterminated' }]).rows).toHaveLength(0);
+    expect(parseFiles([]).rows).toHaveLength(0);
   });
 });

@@ -21,7 +21,8 @@ const clean = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 function findLayout(table: string[][]): Layout | undefined {
   for (let i = 0; i < Math.min(table.length, 10); i++) {
     const names = table[i].map((h) => clean(h).toLowerCase());
-    const col: Record<string, number> = {};
+    // No prototype, so a column headed "constructor" or "__proto__" is just another column.
+    const col: Record<string, number> = Object.create(null);
     names.forEach((n, idx) => {
       if (n && !(n in col)) col[n] = idx;
     });
@@ -55,6 +56,8 @@ export function parseDate(raw: string): string | undefined {
   } else {
     return undefined;
   }
+  // TfL history can't be older than contactless or in the far future; anything else is a typo or junk.
+  if (y < 2000 || y > 2100) return undefined;
   if (m < 1 || m > 12 || d < 1 || d > 31) return undefined;
   const check = new Date(Date.UTC(y, m - 1, d));
   if (check.getUTCMonth() !== m - 1) return undefined;
@@ -201,6 +204,11 @@ const rowKey = (r: Row) =>
  * also hold two honestly identical rows (tapping a friend through). So for each distinct row we
  * keep the largest number of copies seen in any single file, not the sum across files.
  */
+/** Far more than 13 months of travel could hold. Past this, a file is not a journey history. */
+export const MAX_ROWS = 50_000;
+/** Enough to show what went wrong without holding a huge list for a junk file. */
+const MAX_ISSUES = 200;
+
 export function parseFiles(files: InputFile[]): ParseResult {
   const issues: ParseIssue[] = [];
   const summaries: FileSummary[] = [];
@@ -224,6 +232,10 @@ export function parseFiles(files: InputFile[]): ParseResult {
     const inFile = new Map<string, { row: Row; count: number }>();
     let rows = 0;
     for (let i = layout.headerIndex + 1; i < table.length; i++) {
+      if (total + rows >= MAX_ROWS) {
+        issues.push({ file: file.name, line: i + 1, text: '', reason: `We stopped reading after ${MAX_ROWS.toLocaleString('en-GB')} rows.` });
+        break;
+      }
       const cells = table[i];
       if (cells.every((c) => clean(c) === '')) continue;
       const parsed = layout.format === 'oyster' ? parseOyster(cells, layout.col) : parseContactless(cells, layout.col);
@@ -262,5 +274,5 @@ export function parseFiles(files: InputFile[]): ParseResult {
     return true;
   });
 
-  return { rows, issues: uniqueIssues, duplicates: total - rows.length, files: summaries };
+  return { rows, issues: uniqueIssues.slice(0, MAX_ISSUES), duplicates: total - rows.length, files: summaries };
 }

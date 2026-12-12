@@ -11,6 +11,8 @@ export function initLine(main: HTMLElement): () => void {
 
   const yIn = (el: Element) => el.getBoundingClientRect().top - main.getBoundingClientRect().top;
 
+  let pending: HTMLElement[] = [];
+
   function update() {
     queued = false;
     const top = trunk.offsetTop;
@@ -18,14 +20,28 @@ export function initLine(main: HTMLElement): () => void {
     const limit = endMark ? yIn(endMark) + 4 : main.scrollHeight;
     const target = reduce.matches ? limit : window.innerHeight * 0.7 - main.getBoundingClientRect().top;
     drawn = Math.min(limit, Math.max(drawn, target));
-    trunk.style.height = `${Math.max(0, drawn - top)}px`;
 
-    for (const stop of main.querySelectorAll<HTMLElement>('.stop')) {
+    // The trunk is laid out at full length once, then revealed by scaling, which the browser can
+    // do without recalculating layout on every scroll frame.
+    const full = Math.max(1, limit - top);
+    const height = `${full}px`;
+    if (trunk.style.height !== height) trunk.style.height = height;
+    trunk.style.transform = `scaleY(${Math.min(1, Math.max(0, drawn - top) / full).toFixed(4)})`;
+
+    // Only stations the line hasn't reached yet need checking.
+    pending = pending.filter((stop) => {
+      if (!stop.isConnected) return false;
       const mark = stop.querySelector(':scope > .tick, :scope > .ring, :scope > .terminus-end, :scope > .terminus');
       if (yIn(stop) <= drawn) stop.classList.add('near');
-      if (mark && yIn(mark) <= drawn) stop.classList.add('reached');
-    }
+      const reached = !mark || yIn(mark) <= drawn;
+      if (reached) stop.classList.add('reached');
+      return !reached;
+    });
   }
+
+  const collect = () => {
+    pending = [...main.querySelectorAll<HTMLElement>('.stop:not(.reached)')];
+  };
 
   const schedule = () => {
     if (!queued) {
@@ -38,11 +54,13 @@ export function initLine(main: HTMLElement): () => void {
   window.addEventListener('resize', schedule);
   reduce.addEventListener('change', schedule);
   new ResizeObserver(schedule).observe(main);
+  collect();
   update();
 
   /** Call after the stations change, so the line is measured again from where the reader is. */
   return () => {
     drawn = Math.min(drawn, window.innerHeight * 0.7 - main.getBoundingClientRect().top);
+    collect();
     schedule();
   };
 }
