@@ -87,7 +87,7 @@ function drawStory(ctx: CanvasRenderingContext2D, d: CardData) {
   ctx.fillRect(lineX, stations.title, lw, stations.end - stations.title);
   ctx.fillRect(lineX - 36, stations.title - 14, lw + 72, 28);
   ctx.fillRect(lineX - 36, stations.end - 14, lw + 72, 28);
-  for (const y of [stations.journeys, stations.spent]) ctx.fillRect(lineX + lw, y - lw / 2, 40, lw);
+  for (const y of [stations.journeys, stations.spent]) ctx.fillRect(lineX - 26, y - lw / 2, lw + 52, lw);
   interchange(ctx, lineX + lw / 2, stations.city, 30, 12);
 
   ctx.textBaseline = 'alphabetic';
@@ -144,7 +144,7 @@ function drawLink(ctx: CanvasRenderingContext2D, d: CardData) {
   ctx.fillRect(xs.start, y - lw / 2, xs.end - xs.start, lw);
   ctx.fillRect(xs.start - 9, y - 34, 18, 68);
   ctx.fillRect(xs.end - 9, y - 34, 18, 68);
-  for (const x of [xs.journeys, xs.spent]) ctx.fillRect(x + 20, y + lw / 2, lw, 26);
+  for (const x of [xs.journeys, xs.spent]) ctx.fillRect(x + 20, y - lw / 2 - 20, lw, lw + 40);
   interchange(ctx, xs.city, y, 21, 9);
 
   ctx.textBaseline = 'alphabetic';
