@@ -1,0 +1,41 @@
+{
+  "kind": "comparison",
+  "id": "luxembourg",
+  "city": "Luxembourg",
+  "network": "Luxembourg trams and buses",
+  "lineColour": "#0085ad",
+  "currency": "EUR",
+  "currencySymbol": "€",
+  "lastChecked": "2026-12-12",
+  "exchange": {
+    "gbpPerUnit": 0.83505,
+    "date": "2026-12-11",
+    "source": "European Central Bank euro reference rate",
+    "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+  },
+  "ageBands": [
+    {
+      "id": "adult",
+      "label": "26 to 64",
+      "default": true,
+      "pass": {
+        "name": "free public transport",
+        "price": 0,
+        "url": "https://transports.public.lu/en/se-deplacer/transports-publics/mobilite-gratuite.html"
+      }
+    }
+  ],
+  "multiTicket": {
+    "name": "ticket",
+    "journeys": 1,
+    "price": 0,
+    "url": "https://www.mobiliteit.lu/en/tickets-page/fares/"
+  },
+  "sources": [
+    {
+      "label": "Luxembourg government: free public transport",
+      "url": "https://transports.public.lu/en/se-deplacer/transports-publics/mobilite-gratuite.html"
+    }
+  ],
+  "notes": "Buses, trams, and second-class trains have been free across Luxembourg since 1 March 2020. It is a far smaller network than London’s, so treat this as a curiosity more than a like-for-like comparison."
+}

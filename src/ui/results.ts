@@ -24,7 +24,6 @@ export interface View {
 }
 
 const tag = (stats: Stats) => (stats.estimated ? '<p class="estimate-tag">Estimate</p>' : '');
-const about = (stats: Stats) => (stats.estimated ? 'about ' : '');
 
 function reportHtml(view: View): string {
   const { stats, report, commute } = view;
@@ -130,15 +129,26 @@ function spentHtml(stats: Stats): string {
   </section>`;
 }
 
-function interchangeHtml(stats: Stats, city: CityConfig): string {
-  const bands =
-    city.ageBands.length > 1
-      ? `<div class="seg" role="group" aria-label="Your age">${city.ageBands
-          .map((b) => `<button type="button" data-band="${esc(b.id)}" aria-pressed="false">${esc(b.label)}</button>`)
-          .join('')}</div>`
-      : '';
-  const host = new URL(city.sources[0].url).host.replace(/^www\./, '');
-  return `<section class="stop stat interchange" aria-labelledby="s-city" style="--city:${esc(city.lineColour)}">
+function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
+  // The age toggle is offered when any city prices by age; its labels come from that city.
+  const banded = cities.find((c) => c.ageBands.length > 1);
+  const bands = banded
+    ? `<div class="seg" role="group" aria-label="Your age">${banded.ageBands
+        .map((b) => `<button type="button" data-band="${esc(b.id)}" aria-pressed="false">${esc(b.label)}</button>`)
+        .join('')}</div>`
+    : '';
+  const rows = cities
+    .map(
+      (c) => `<li class="city" data-row="${esc(c.id)}" style="--c:${esc(c.lineColour)}">
+          <button type="button" class="pick" data-city="${esc(c.id)}" aria-pressed="false">
+            <span class="who">${esc(c.city)}</span>
+            <span class="row"><span class="spur"></span><span class="amt"></span></span>
+          </button>
+        </li>`,
+    )
+    .join('');
+  const many = cities.length > 1;
+  return `<section class="stop stat interchange" aria-labelledby="s-city">
     <div class="city-line" aria-hidden="true">
       <svg class="in" viewBox="0 0 120 110"><path d="M120 25 H84 L39 70 V110"/></svg>
       <span class="far in"></span>
@@ -146,26 +156,24 @@ function interchangeHtml(stats: Stats, city: CityConfig): string {
       <span class="far out"></span>
       <svg class="out" viewBox="0 0 120 110"><path d="M39 0 V40 L84 85 H120"/></svg>
     </div>
-    <span class="city-label" aria-hidden="true">${esc(city.network)}</span>
+    <span class="city-label" aria-hidden="true" data-out="network"></span>
     <span class="ring" aria-hidden="true"></span>
-    <h2 id="s-city">Change here for ${esc(city.city)}</h2>
+    <h2 id="s-city">Change here for <span data-out="city">${esc(cities[0].city)}</span></h2>
     <div class="reveal">${tag(stats)}
-      <p>The same ${spanName(stats.months.length, stats.estimated)} of travel, on ${esc(city.city)}’s passes.</p>
+      <p>The same ${spanName(stats.months.length, stats.estimated)} of travel, at ${many ? 'other cities’' : `${esc(cities[0].city)}’s`} prices.</p>
       ${bands}
-      <ul class="versus grow" aria-label="Cost of your travel: London against ${esc(city.city)}">
+      <ul class="versus grow" aria-label="Cost of your travel: London against ${many ? 'other cities' : esc(cities[0].city)}">
         <li class="london" style="--i:0">
           <span class="who">London, ${stats.estimated ? 'our estimate' : 'what you paid'}</span>
           <div class="row"><span class="spur" data-bar="london"></span><span class="amt">${pounds(stats.spent)}</span></div>
         </li>
-        <li class="city" style="--i:4">
-          <span class="who" data-out="who"></span>
-          <div class="row"><span class="spur" data-bar="city"></span><span class="amt" data-out="cost"></span></div>
-        </li>
+        ${rows}
       </ul>
+      ${many ? '<p class="small">Choose a city to see how its figure is worked out.</p>' : ''}
       <p class="saving" data-out="saving" aria-live="polite"></p>
       <p class="small" data-out="method"></p>
-      <p class="small">${esc(city.currencySymbol)}1 = £${city.exchange.gbpPerUnit.toFixed(3)}, the ${esc(city.exchange.source)} on ${longDate(city.exchange.date)}. Fares last checked on ${longDate(city.lastChecked)} at <a href="${esc(city.sources[0].url)}" rel="noopener noreferrer" target="_blank">${esc(host)}</a>.</p>
-      <details><summary>More about these fares</summary><p class="small">${esc(city.notes)}</p></details>
+      <p class="small" data-out="rate"></p>
+      <details><summary>More about <span data-out="city2"></span>’s fares</summary><p class="small" data-out="notes"></p></details>
     </div>
   </section>`;
 }
@@ -195,23 +203,49 @@ function terminusHtml(): string {
 /** Render every station for this data into root, and wire up the controls. */
 export function renderResults(root: HTMLElement, view: View, onAgain: () => void) {
   const { stats } = view;
-  const city = CITIES[0];
+  const cities = CITIES;
 
   root.innerHTML = `<section class="stop note" aria-label="About this data">${reportHtml(view)}</section>
     ${journeysHtml(stats)}${commonHtml(stats)}${longestHtml(stats)}${spentHtml(stats)}
-    ${city ? interchangeHtml(stats, city) : ''}${city ? terminusHtml() : ''}`;
+    ${cities.length ? interchangeHtml(stats, cities) : ''}${cities.length ? terminusHtml() : ''}`;
 
   root.querySelector('[data-again]')?.addEventListener('click', onAgain);
-  if (!city) return;
+  if (cities.length === 0) return;
 
   const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+  const section = root.querySelector<HTMLElement>('.interchange')!;
+  const list = root.querySelector<HTMLElement>('.versus')!;
   const monthly = stats.months.map((m) => m.journeys);
+  let cityId = cities[0].id;
+  let bandId: string | undefined;
   let cardData: CardData;
 
-  function show(bandId?: string) {
-    const c: Comparison = compareCity(monthly, city, bandId);
+  function show() {
+    const results = cities.map((city) => compareCity(monthly, city, bandId));
+    const max = Math.max(stats.spent, ...results.map((r) => r.totalGbp), 1);
+    root.querySelector<HTMLElement>('[data-bar="london"]')!.style.setProperty('--v', ((Math.max(stats.spent, 0) / max) * 100).toFixed(1));
+
+    const activeBand = bandId ?? cities.find((c) => c.ageBands.length > 1)?.ageBands.find((b) => b.default)?.id;
+    for (const b of root.querySelectorAll<HTMLElement>('[data-band]')) b.setAttribute('aria-pressed', String(b.dataset.band === activeBand));
+
+    // Dearest first, so the bars step down from London.
+    [...results]
+      .sort((a, b) => b.totalGbp - a.totalGbp)
+      .forEach((r, i) => {
+        const row = list.querySelector<HTMLElement>(`[data-row="${r.city.id}"]`)!;
+        list.append(row);
+        row.style.setProperty('--i', String(i + 2));
+        const bar = row.querySelector<HTMLElement>('.spur')!;
+        bar.style.setProperty('--v', ((r.totalGbp / max) * 100).toFixed(1));
+        bar.classList.toggle('none', r.totalGbp === 0);
+        row.querySelector('.amt')!.textContent = `${stats.estimated ? '~' : ''}${pounds(r.totalGbp)}`;
+        row.querySelector('.pick')!.setAttribute('aria-pressed', String(r.city.id === cityId));
+      });
+
+    const c: Comparison = results.find((r) => r.city.id === cityId)!;
+    const city = c.city;
     const band = city.ageBands.find((b) => b.id === c.bandId)!;
-    const saving = stats.spent - c.totalGbp;
+    const money = (amount: number) => localMoney(Math.round(amount * 100), city.currencySymbol);
     cardData = {
       estimated: stats.estimated,
       span: spanName(stats.months.length, stats.estimated),
@@ -220,24 +254,39 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
       city: city.city,
       cityColour: city.lineColour,
       cityCost: c.totalGbp,
-      saving,
+      saving: stats.spent - c.totalGbp,
     };
 
-    for (const b of root.querySelectorAll<HTMLElement>('[data-band]')) b.setAttribute('aria-pressed', String(b.dataset.band === c.bandId));
-    const max = Math.max(stats.spent, c.totalGbp, 1);
-    root.querySelector<HTMLElement>('[data-bar="london"]')!.style.setProperty('--v', ((Math.max(stats.spent, 0) / max) * 100).toFixed(1));
-    root.querySelector<HTMLElement>('[data-bar="city"]')!.style.setProperty('--v', ((c.totalGbp / max) * 100).toFixed(1));
+    section.style.setProperty('--city', city.lineColour);
+    out('network').textContent = city.network;
+    out('city').textContent = city.city;
+    out('city2').textContent = city.city;
+    out('notes').textContent = city.notes;
+    out('saving').textContent = savingLine(cardData);
 
     const parts: string[] = [];
     if (c.passMonths > 0) parts.push(plural(c.passMonths, 'monthly pass', 'monthly passes'));
     if (c.ticketMonths > 0) parts.push(`${plural(c.ticketMonths, 'month')} on tickets`);
-    out('who').textContent = `${city.city}, ${parts.join(' and ') || 'no travel'}`;
-    out('cost').textContent = `${about(stats) ? '~' : ''}${pounds(c.totalGbp)}`;
-    out('saving').textContent = savingLine(cardData);
+    const tickets =
+      city.multiTicket.journeys > 1
+        ? `enough ${city.multiTicket.name}s at ${money(city.multiTicket.price)} each to cover that month’s journeys`
+        : `the ${city.multiTicket.name} of ${money(city.multiTicket.price)} for every journey`;
+    const fallback = c.bandMatched ? '' : ` We found no comparable under-26 pass for ${city.city}, so this is the adult price.`;
     out('method').textContent =
-      `For each month you travelled, we take whichever is cheaper: one ${band.pass.name} at ${localMoney(Math.round(band.pass.price * 100), city.currencySymbol)}, ` +
-      `or enough ${city.multiTicket.name}s at ${localMoney(Math.round(city.multiTicket.price * 100), city.currencySymbol)} each to cover that month’s journeys. ` +
-      `That comes to ${localMoney(c.totalLocal, city.currencySymbol)}.`;
+      band.pass.price === 0
+        ? `${city.city}: ${band.pass.name}. Nothing to pay.`
+        : `${city.city}: for each month you travelled, we take whichever is cheaper: one ${band.pass.name} at ${money(band.pass.price)}, or ${tickets}. ` +
+          `That comes to ${localMoney(c.totalLocal, city.currencySymbol)}, from ${parts.join(' and ')}.${fallback}`;
+
+    const host = new URL(city.sources[0].url).host.replace(/^www\./, '');
+    const rate = out('rate');
+    rate.textContent = `${city.currencySymbol}1 = £${city.exchange.gbpPerUnit.toFixed(3)}, the ${city.exchange.source} on ${longDate(city.exchange.date)}. Fares last checked on ${longDate(city.lastChecked)} at `;
+    const link = document.createElement('a');
+    link.href = city.sources[0].url;
+    link.rel = 'noopener noreferrer';
+    link.target = '_blank';
+    link.textContent = host;
+    rate.append(link, '.');
 
     void fontsReady().then(() => {
       for (const canvas of root.querySelectorAll<HTMLCanvasElement>('[data-card]')) {
@@ -247,7 +296,18 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
     });
   }
 
-  for (const b of root.querySelectorAll<HTMLElement>('[data-band]')) b.addEventListener('click', () => show(b.dataset.band));
+  for (const b of root.querySelectorAll<HTMLElement>('[data-band]')) {
+    b.addEventListener('click', () => {
+      bandId = b.dataset.band;
+      show();
+    });
+  }
+  for (const b of root.querySelectorAll<HTMLElement>('[data-city]')) {
+    b.addEventListener('click', () => {
+      cityId = b.dataset.city!;
+      show();
+    });
+  }
   show();
 
   const canvasFor = (kind: string) => root.querySelector<HTMLCanvasElement>(`[data-card="${kind}"]`)!;

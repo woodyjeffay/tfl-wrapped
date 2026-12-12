@@ -1,0 +1,41 @@
+{
+  "kind": "comparison",
+  "id": "lisbon",
+  "city": "Lisbon",
+  "network": "Lisbon Metro",
+  "lineColour": "#c25e00",
+  "currency": "EUR",
+  "currencySymbol": "€",
+  "lastChecked": "2026-12-12",
+  "exchange": {
+    "gbpPerUnit": 0.83505,
+    "date": "2026-12-11",
+    "source": "European Central Bank euro reference rate",
+    "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+  },
+  "ageBands": [
+    {
+      "id": "adult",
+      "label": "26 to 64",
+      "default": true,
+      "pass": {
+        "name": "Navegante Municipal",
+        "price": 30.0,
+        "url": "https://www.metrolisboa.pt/en/wp-content/uploads/sites/3/2025/12/Tarifas_site_2026_UK-1.pdf"
+      }
+    }
+  ],
+  "multiTicket": {
+    "name": "Zapping fare",
+    "journeys": 1,
+    "price": 1.72,
+    "url": "https://www.metrolisboa.pt/en/wp-content/uploads/sites/3/2025/12/Tarifas_site_2026_UK-1.pdf"
+  },
+  "sources": [
+    {
+      "label": "Metropolitano de Lisboa: 2026 fares",
+      "url": "https://www.metrolisboa.pt/en/wp-content/uploads/sites/3/2025/12/Tarifas_site_2026_UK-1.pdf"
+    }
+  ],
+  "notes": "The Navegante Municipal covers every operator inside the city of Lisbon. The Navegante Metropolitano covers the whole metropolitan area for €40, and is free for under-23s. Zapping is pay-as-you-go credit; €1.72 is the metro fare."
+}

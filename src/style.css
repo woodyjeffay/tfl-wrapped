@@ -134,7 +134,17 @@ form.commute p { margin: 0; max-width: none; }
 .versus li { margin-bottom: 18px; }
 .versus .row { display: flex; align-items: center; height: 26px; }
 .versus .spur { width: calc(var(--v) * 0.62%); transition: width 500ms; }
-.versus .city .spur { background: var(--city); }
+.versus .city .spur { background: var(--c); }
+.versus li.city { margin-bottom: 4px; }
+.pick { display: block; width: 100%; border: 0; background: none; padding: 5px 0 7px; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.pick .row { display: flex; align-items: center; height: 26px; }
+.pick .who::after { content: ''; }
+.pick[aria-pressed='true'] .who { color: var(--ink); font-weight: 700; }
+.pick[aria-pressed='true'] .who::after { content: ' (shown below)'; font-weight: 400; color: var(--muted); }
+.pick[aria-pressed='false'] .amt { color: var(--muted); font-size: 20px; }
+.pick[aria-pressed='false'] .spur { opacity: 0.55; }
+.city-line path { transition: stroke 300ms; }
+.city-line .run, .city-line .far { transition: background-color 300ms; }
 .versus .who { display: block; padding-left: 34px; font-size: 15px; color: var(--muted); }
 .versus .amt { margin-left: 14px; font: 400 24px var(--display); color: var(--ink); white-space: nowrap; }
 .saving { font: 400 30px/1.15 var(--display); color: var(--ink); margin: 20px 0 12px; max-width: 13ch; }
@@ -169,3 +179,4 @@ form.commute p { margin: 0; max-width: none; }
 /* Figures use Cabin: Hammersmith One's 1 has no flag and reads as a capital I in amounts. */
 .figure, .amt, .saving, .spurs .lab b, .also b, .versus .amt { font-family: var(--text); font-weight: 700; }
 .figure { letter-spacing: -0.03em; }
+.versus .spur.none + .amt { margin-left: 34px; }

@@ -1,6 +1,6 @@
 # TfL Wrapped
 
-A year of London travel, drawn as one Tube line. Drop in your TfL journey history and scroll from the first stop to the terminus: journeys made, your most common journey, what you spent, and what the same travel would have cost in Madrid.
+A year of London travel, drawn as one Tube line. Drop in your TfL journey history and scroll from the first stop to the terminus: journeys made, your most common journey, what you spent, and what the same travel would have cost in Madrid, Barcelona, Lisbon, Berlin, Paris, and Luxembourg.
 
 “TfL Wrapped” is a working title that borrows TfL’s and Spotify’s marks. The site is not affiliated with Transport for London.
 
@@ -29,7 +29,7 @@ npm run build    # type-check and build to dist/
 | `src/parse/` | CSV reader, contactless and Oyster row parsers, station-name normalising, de-duplication |
 | `src/stats/` | Stats from parsed rows, and the commute estimate |
 | `src/fares/` | Pass-based city comparison; loads every city config in `fares/` |
-| `fares/madrid.json` | Madrid’s fares, sources, last-checked date, and the fixed exchange rate |
+| `fares/<city>.json` | One file per comparison city: fares, sources, last-checked date, and the fixed exchange rate |
 | `fares/london.json` | Peak pay-as-you-go singles by zone, used only for the commute estimate |
 | `src/ui/` | Landing page, the scrolling line, the stations, and the share card |
 | `tests/fixtures/` | Real contactless exports with stations swapped and times shifted |
@@ -40,11 +40,11 @@ For each month with any travel, the city’s cost is the cheaper of one monthly 
 
 ### Adding a city
 
-Add `fares/<city>.json` in the same shape as `fares/madrid.json`, with `"kind": "comparison"`. It is picked up automatically. The page currently shows the first city only; showing several is a small change in `src/ui/results.ts`.
+Add `fares/<city>.json` in the same shape as `fares/madrid.json`, with `"kind": "comparison"`. It is picked up automatically and appears as another bar at the interchange. The city marked `"default": true` is shown first.
 
 ### Keeping fares current
 
-Madrid’s discounts are renewed year by year. Before each release, check the prices at [crtm.es](https://www.crtm.es/billetes-y-tarifas), then update the prices, `lastChecked`, and the exchange rate and its date in `fares/madrid.json`.
+Madrid’s and Barcelona’s discounts are renewed year by year, Paris rises to €93.40 on 1 January 2027, and Berlin’s Deutschlandticket is due to be index-linked. Before each release, check each city’s prices at the source in its config, then update the prices, `lastChecked`, and the exchange rate and its date.
 
 ## Known limits
 

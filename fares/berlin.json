@@ -1,0 +1,45 @@
+{
+  "kind": "comparison",
+  "id": "berlin",
+  "city": "Berlin",
+  "network": "Berlin U-Bahn",
+  "lineColour": "#a67c00",
+  "currency": "EUR",
+  "currencySymbol": "€",
+  "lastChecked": "2026-12-12",
+  "exchange": {
+    "gbpPerUnit": 0.83505,
+    "date": "2026-12-11",
+    "source": "European Central Bank euro reference rate",
+    "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+  },
+  "ageBands": [
+    {
+      "id": "adult",
+      "label": "26 to 64",
+      "default": true,
+      "pass": {
+        "name": "Deutschlandticket",
+        "price": 63.0,
+        "url": "https://www.bvg.de/de/abos-und-tickets/alle-abos/deutschlandticket"
+      }
+    }
+  ],
+  "multiTicket": {
+    "name": "4-trip ticket, zones AB",
+    "journeys": 4,
+    "price": 12.4,
+    "url": "https://www.vbb.de/news/neue-fahrpreise-im-vbb-zum-1-januar-2026/"
+  },
+  "sources": [
+    {
+      "label": "VBB: fares from 1 January 2026",
+      "url": "https://www.vbb.de/news/neue-fahrpreise-im-vbb-zum-1-januar-2026/"
+    },
+    {
+      "label": "BVG: Deutschlandticket",
+      "url": "https://www.bvg.de/de/abos-und-tickets/alle-abos/deutschlandticket"
+    }
+  ],
+  "notes": "The Deutschlandticket is a monthly subscription, cancellable each month, valid on local and regional transport across Germany. Its 2027 price is to be index-linked and had not been confirmed when this was checked."
+}

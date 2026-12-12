@@ -1,6 +1,8 @@
 export interface CityConfig {
   kind: 'comparison';
   id: string;
+  /** The city shown first. */
+  default?: boolean;
   city: string;
   network: string;
   lineColour: string;
@@ -24,6 +26,8 @@ export interface MonthCost {
 export interface Comparison {
   city: CityConfig;
   bandId: string;
+  /** False when the city has no pass for the age band asked for, so the default was used. */
+  bandMatched: boolean;
   months: MonthCost[];
   passMonths: number;
   ticketMonths: number;
@@ -55,6 +59,7 @@ export function compareCity(monthlyJourneys: number[], city: CityConfig, bandId?
   return {
     city,
     bandId: band.id,
+    bandMatched: bandId === undefined || band.id === bandId,
     months,
     passMonths: months.filter((m) => m.choice === 'pass').length,
     ticketMonths: months.filter((m) => m.choice === 'tickets').length,

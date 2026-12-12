@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compareCity, type CityConfig } from '../src/fares/compare';
+import { readdirSync, readFileSync } from 'node:fs';
 import madridJson from '../fares/madrid.json';
 
 const madrid = madridJson as CityConfig;
@@ -63,5 +64,46 @@ describe('compareCity', () => {
     const result = compareCity([10, 60], paris);
     expect(result.months.map((m) => m.cost)).toEqual([2550, 9080]);
     expect(result.totalGbp).toBe(5815);
+  });
+});
+
+describe('every city config', () => {
+  const dir = new URL('../fares/', import.meta.url);
+  const configs = readdirSync(dir)
+    .map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')))
+    .filter((c) => c.kind === 'comparison') as CityConfig[];
+
+  it('has several cities and exactly one default', () => {
+    expect(configs.length).toBeGreaterThanOrEqual(6);
+    expect(configs.filter((c) => c.default).map((c) => c.id)).toEqual(['madrid']);
+    expect(new Set(configs.map((c) => c.id)).size).toBe(configs.length);
+  });
+
+  it.each(configs.map((c) => [c.id, c] as const))('%s has prices, sources, and dates', (_id, c) => {
+    expect(c.ageBands.filter((b) => b.default)).toHaveLength(1);
+    for (const band of c.ageBands) expect(band.pass.price).toBeGreaterThanOrEqual(0);
+    expect(c.multiTicket.journeys).toBeGreaterThanOrEqual(1);
+    expect(c.lineColour).toMatch(/^#[0-9a-f]{6}$/);
+    expect(c.sources[0].url).toMatch(/^https:\/\//);
+    expect(c.lastChecked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(c.exchange.gbpPerUnit).toBeGreaterThan(0);
+    expect(c.exchange.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(compareCity([50, 5, 0], c).totalGbp).toBeGreaterThanOrEqual(0);
+  });
+
+  it('prices a busy year as expected in each city', () => {
+    const year = Array(12).fill(50);
+    const cost = (id: string) => compareCity(year, configs.find((c) => c.id === id)!).totalLocal;
+    expect(cost('barcelona')).toBe(2280 * 12);
+    expect(cost('lisbon')).toBe(3000 * 12);
+    expect(cost('berlin')).toBe(6300 * 12);
+    expect(cost('paris')).toBe(9080 * 12);
+    expect(cost('luxembourg')).toBe(0);
+  });
+
+  it('says when a city has no pass for the age band asked for', () => {
+    const paris = configs.find((c) => c.id === 'paris')!;
+    expect(compareCity([50], paris, 'young')).toMatchObject({ bandId: 'adult', bandMatched: false });
+    expect(compareCity([50], madrid, 'young').bandMatched).toBe(true);
   });
 });

@@ -1,0 +1,41 @@
+{
+  "kind": "comparison",
+  "id": "paris",
+  "city": "Paris",
+  "network": "Paris Métro",
+  "lineColour": "#00857c",
+  "currency": "EUR",
+  "currencySymbol": "€",
+  "lastChecked": "2026-12-12",
+  "exchange": {
+    "gbpPerUnit": 0.83505,
+    "date": "2026-12-11",
+    "source": "European Central Bank euro reference rate",
+    "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+  },
+  "ageBands": [
+    {
+      "id": "adult",
+      "label": "26 to 64",
+      "default": true,
+      "pass": {
+        "name": "Navigo Mois, all zones",
+        "price": 90.8,
+        "url": "https://www.iledefrance-mobilites.fr/tarifs-titre-de-transport-en-commun-2026"
+      }
+    }
+  ],
+  "multiTicket": {
+    "name": "metro, train, and RER ticket",
+    "journeys": 1,
+    "price": 2.55,
+    "url": "https://www.iledefrance-mobilites.fr/tarifs-titre-de-transport-en-commun-2026"
+  },
+  "sources": [
+    {
+      "label": "Île-de-France Mobilités: 2026 fares",
+      "url": "https://www.iledefrance-mobilites.fr/tarifs-titre-de-transport-en-commun-2026"
+    }
+  ],
+  "notes": "The Navigo covers the whole Île-de-France region, not just central Paris. It rises to €93.40 on 1 January 2027. Students under 26 can get the Imagine R pass for €393.30 a year; it is not used here because it is for students only."
+}

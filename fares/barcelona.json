@@ -1,0 +1,41 @@
+{
+  "kind": "comparison",
+  "id": "barcelona",
+  "city": "Barcelona",
+  "network": "Barcelona Metro",
+  "lineColour": "#7a3e9d",
+  "currency": "EUR",
+  "currencySymbol": "€",
+  "lastChecked": "2026-12-12",
+  "exchange": {
+    "gbpPerUnit": 0.83505,
+    "date": "2026-12-11",
+    "source": "European Central Bank euro reference rate",
+    "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+  },
+  "ageBands": [
+    {
+      "id": "adult",
+      "label": "26 to 64",
+      "default": true,
+      "pass": {
+        "name": "T-usual, 1 zone",
+        "price": 22.8,
+        "url": "https://www.tmb.cat/en/barcelona-fares-metro-bus"
+      }
+    }
+  ],
+  "multiTicket": {
+    "name": "T-casual 10-journey card",
+    "journeys": 10,
+    "price": 13.0,
+    "url": "https://www.tmb.cat/en/barcelona-fares-metro-bus"
+  },
+  "sources": [
+    {
+      "label": "Transports Metropolitans de Barcelona: fares",
+      "url": "https://www.tmb.cat/en/barcelona-fares-metro-bus"
+    }
+  ],
+  "notes": "The T-usual gives 30 days of unlimited travel in one zone and includes a 50% subsidy that was kept for 2026. Under-30s can buy the T-jove instead: €45.50 for 90 days, all zones. It is not used here because it does not fit a month-by-month comparison."
+}
