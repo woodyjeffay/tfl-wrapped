@@ -6,7 +6,11 @@ A year of London travel, drawn as one Tube line. Drop in your TfL journey histor
 
 ## Privacy
 
-Everything happens in the browser. Files are read with `File.text()`, parsed in memory, and never uploaded, stored, or sent anywhere. There is no backend, no analytics, and no cookies. Fonts are bundled, so the page makes no third-party requests. The built site also carries a content security policy with `connect-src 'none'`, so the browser itself refuses to send anything anywhere. The policy allows no inline scripts or styles. On Vercel the same policy goes out as a response header (`vercel.json`), with the usual hardening headers beside it; a test keeps the two copies identical.
+Everything happens in the browser. Files are read with `File.text()`, parsed in memory, and never uploaded, stored, or sent anywhere. There is no backend and there are no cookies. Fonts are bundled, so the page makes no third-party requests. The built site also carries a content security policy, which allows no inline scripts or styles.
+
+On Vercel, the site counts visits with [Vercel Web Analytics](https://vercel.com/docs/analytics). It records page views with details such as the referring site, country, browser, and device type. It is never given journey files or anything typed into the page. The script and its reports use the site’s own address, so the policy there has `connect-src 'self'`, which blocks every other destination. That policy also goes out as a response header (`vercel.json`), with the usual hardening headers beside it; a test keeps the two copies identical.
+
+The GitHub Pages build has no analytics. Its policy keeps `connect-src 'none'`, so the browser itself refuses to send anything anywhere.
 
 ## Ways in
 
@@ -84,7 +88,7 @@ Madrid’s and Barcelona’s discounts are renewed year by year, Paris rises to 
 
 `.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`. In the repository settings, set Pages to deploy from GitHub Actions.
 
-`vercel.json` lets the same build run on Vercel, where it also gets real security headers and long-lived caching for the hashed assets. `vercel` makes a preview deployment; `vercel --prod` publishes.
+`vercel.json` lets the same build run on Vercel, where it also gets real security headers, long-lived caching for the hashed assets, and Web Analytics (switched on in the Vercel project; the script is added only when Vercel does the build). `vercel` makes a preview deployment; `vercel --prod` publishes.
 
 ## Credits
 
