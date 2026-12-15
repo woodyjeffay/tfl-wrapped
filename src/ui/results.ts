@@ -154,10 +154,6 @@ function fellowHtml(view: View): string {
 
   if (commute && insight.am >= 10) {
     extra.push(`${roughly(insight.am)} of them in the morning peak.`);
-    const share = insight.am / (insight.am + insight.amBack);
-    const inTen = Math.round(share * 10);
-    if (share >= 0.65) extra.push(`${inTen >= 10 ? 'Nearly all' : `${inTen} in 10`} peak travellers go your way.`);
-    else if (share <= 0.35) extra.push(`Only ${Math.max(1, inTen)} in 10 peak travellers go your way.`);
   }
   const rank = insight.rank;
   if (rank && insight.day >= 10 && rank.place <= 10) {

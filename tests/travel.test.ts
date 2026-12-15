@@ -126,7 +126,6 @@ describe('journey insight', () => {
   it('describes a commute', () => {
     const i = journeyInsight(travel, 'Walthamstow Central', 'Oxford Circus')!;
     expect(i.day).toBeGreaterThan(i.am);
-    expect(i.am).toBeGreaterThan(i.amBack);
     expect(i.rank!.place).toBeGreaterThanOrEqual(1);
     expect(i.rank!.place).toBeLessThan(10);
     expect(i.rank!.top.day).toBeGreaterThanOrEqual(i.day);

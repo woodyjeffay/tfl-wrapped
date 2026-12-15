@@ -9,8 +9,6 @@ export interface JourneyInsight {
   day: number;
   /** Of those, in the morning peak. */
   am: number;
-  /** People making the reverse trip in the morning peak. */
-  amBack: number;
   /** Where this destination ranks among everywhere people go from the start station. */
   rank?: { place: number; of: number; top: { name: string; day: number } };
   /** Journeys a year that start at the first station, where TfL counts them. */
@@ -31,7 +29,6 @@ export function journeyInsight(travel: Travel, from: string, to: string): Journe
     to: toLabel,
     day: flow.day,
     am: flow.am,
-    amBack: travel.flow(to, from)?.am ?? 0,
     rank: place > 0 && all.length > 1 ? { place, of: all.length, top: all[0] } : undefined,
     starts: travel.station(from)?.entries,
     ends: travel.station(to)?.exits,
