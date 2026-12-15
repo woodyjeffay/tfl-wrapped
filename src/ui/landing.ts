@@ -2,10 +2,14 @@ import type { InputFile } from '../parse';
 import { STATIONS, findStation } from '../parse/stations';
 import { peakFare, type CommuteInput } from '../stats/commute';
 
+/** Joined below ground, and counted by TfL as a single station. */
+const ONE_STATION = ['Bank', 'Monument'];
 const MAX_FILES = 40;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 interface Handlers {
+  /** Called once the reader starts on either way in, so anything slow can begin loading. */
+  onStart(): void;
   onFiles(files: InputFile[]): void;
   onCommute(input: CommuteInput): void;
 }
@@ -42,6 +46,11 @@ export function initLanding(handlers: Handlers) {
   }
 
   input.addEventListener('change', () => void take(input.files));
+  const start = () => handlers.onStart();
+  drop.addEventListener('pointerenter', start, { once: true });
+  drop.addEventListener('dragenter', start, { once: true });
+  input.addEventListener('focus', start, { once: true });
+  $('commute').addEventListener('focusin', start, { once: true });
   for (const type of ['dragenter', 'dragover'] as const) {
     drop.addEventListener(type, (e) => {
       e.preventDefault();
@@ -75,9 +84,11 @@ export function initLanding(handlers: Handlers) {
   let fareEdited = false;
   fare.addEventListener('input', () => (fareEdited = fare.value !== ''));
 
-  function suggestFare() {
+  /** A fare belongs to a pair of stations, so choosing different stations replaces even a typed one. */
+  function suggestFare(stationsChanged = false) {
     const a = findStation(from.value);
     const b = findStation(to.value);
+    if (stationsChanged) fareEdited = false;
     if (!a || !b || fareEdited) return;
     const pence = peakFare(a, b);
     if (pence === undefined) {
@@ -89,8 +100,8 @@ export function initLanding(handlers: Handlers) {
       hint.textContent = `Peak pay-as-you-go fare for your zones${viaOne ? '' : ', on a route that avoids Zone 1'}. Change it if yours is different.`;
     }
   }
-  from.addEventListener('change', suggestFare);
-  to.addEventListener('change', suggestFare);
+  from.addEventListener('change', () => suggestFare(true));
+  to.addEventListener('change', () => suggestFare(true));
 
   $<HTMLFormElement>('commute').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -105,6 +116,7 @@ export function initLanding(handlers: Handlers) {
     if (!a) problem = 'Choose a start station from the list.';
     else if (!b) problem = 'Choose an end station from the list.';
     else if (a === b) problem = 'Start and end are the same station.';
+    else if (ONE_STATION.includes(a.n) && ONE_STATION.includes(b.n)) problem = 'Bank and Monument are one station. Choose a different start or end.';
     else if (!Number.isInteger(d) || d < 1 || d > 7) problem = 'Days a week should be between 1 and 7.';
     else if (!Number.isInteger(w) || w < 1 || w > 52) problem = 'Weeks a year should be between 1 and 52.';
     else if (fare.value === '' || !(f > 0) || f > 50) problem = 'Enter your single fare in pounds, for example 3.60.';
