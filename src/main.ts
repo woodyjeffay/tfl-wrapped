@@ -9,6 +9,7 @@ import { parseFiles, type InputFile } from './parse';
 import { sampleFiles } from './sample';
 import { estimateFromCommute } from './stats/commute';
 import { computeStats } from './stats/stats';
+import { loadTravel } from './stats/travel';
 import { initLanding, showUploadError } from './ui/landing';
 import { initLine } from './ui/line';
 import { renderResults, type View } from './ui/results';
@@ -20,14 +21,21 @@ const results = document.getElementById('results')!;
 const remeasure = initLine(main);
 
 function startAgain() {
+  latest++;
   results.innerHTML = '';
   remeasure();
   window.scrollTo({ top: 0 });
   document.getElementById('title')?.focus?.();
 }
 
-function show(view: View) {
-  renderResults(results, view, startAgain);
+let latest = 0;
+
+async function show(view: View) {
+  // TfL's passenger figures load on demand. A newer request wins if two overlap.
+  const request = ++latest;
+  const travel = await loadTravel();
+  if (request !== latest) return;
+  renderResults(results, { ...view, travel }, startAgain);
   remeasure();
   const heading = document.getElementById('s-journeys');
   const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,13 +58,18 @@ function fromFiles(files: InputFile[], sample = false) {
     showUploadError(`We couldn’t find any journeys in ${files.length === 1 ? 'that file' : 'those files'}. ${why}`);
     return;
   }
-  show({ stats, report, sample });
+  void show({ stats, report, sample });
 }
 
 initLanding({
+  onStart: () => void loadTravel(),
   onFiles: (files) => fromFiles(files),
-  onCommute: (commute) => show({ stats: estimateFromCommute(commute), commute }),
+  onCommute: (commute) => void show({ stats: estimateFromCommute(commute), commute }),
 });
 
 // Made-up sample data for demos and screenshots, at the page address followed by #sample.
-if (location.hash === '#sample') fromFiles(sampleFiles(), true);
+const maybeSample = () => {
+  if (location.hash === '#sample') fromFiles(sampleFiles(), true);
+};
+window.addEventListener('hashchange', maybeSample);
+maybeSample();

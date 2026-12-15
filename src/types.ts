@@ -63,6 +63,14 @@ export interface Stats {
   topJourney?: { from: string; to: string; count: number };
   topStation?: { name: string; count: number };
   longest?: { from: string; to: string; minutes: number; date: string };
+  /** Every station-to-station rail journey and how often it was made, for distance. */
+  pairs: { from: string; to: string; count: number }[];
+  /** Minutes from touching in to touching out, over the rail journeys that have both times. */
+  minutes?: number;
+  /** How many journeys those minutes cover. */
+  timedJourneys?: number;
+  /** Different stations touched in or out at. */
+  stationCount?: number;
   spent: number;
   freeJourneys: number;
   incomplete: number;

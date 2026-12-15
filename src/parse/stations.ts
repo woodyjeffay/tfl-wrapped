@@ -26,14 +26,22 @@ for (const s of STATIONS) byKey.set(stationKey(s.n), s);
 const ALIASES: Record<string, string> = {
   'heathrow terminals 123': 'Heathrow Terminals 2 & 3',
   'heathrow terminals 2 3': 'Heathrow Terminals 2 & 3',
-  'shepherds bush': 'Shepherd’s Bush (Central)',
+  'shepherds bush central': 'Shepherd’s Bush',
   'edgware road': 'Edgware Road (Circle Line)',
-  'hammersmith': 'Hammersmith (Dist&Picc Line)',
-  'paddington': 'Paddington',
+  'hammersmith': 'Hammersmith (District & Piccadilly)',
+  'hammersmith dist and picc line': 'Hammersmith (District & Piccadilly)',
+  'hammersmith d and p': 'Hammersmith (District & Piccadilly)',
+  'hammersmith h and c line': 'Hammersmith (Hammersmith & City)',
+  'hammersmith h and c': 'Hammersmith (Hammersmith & City)',
+  'paddington handc line underground': 'Paddington',
+  'paddington h and c line underground': 'Paddington',
+  'london paddington': 'Paddington',
+  'london euston': 'Euston',
+  'london liverpool street': 'Liverpool Street',
   'kensington olympia': 'Kensington (Olympia)',
-  'custom house': 'Custom House',
-  'cutty sark': 'Cutty Sark (for Maritime Greenwich)',
-  'battersea power station': 'Battersea Power Station',
+  'custom house for excel': 'Custom House',
+  'cutty sark for maritime greenwich': 'Cutty Sark',
+  'battersea power': 'Battersea Power Station',
 };
 for (const [alias, target] of Object.entries(ALIASES)) {
   const s = byKey.get(stationKey(target));

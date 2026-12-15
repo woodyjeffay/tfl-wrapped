@@ -54,6 +54,10 @@ export function estimateFromCommute(input: CommuteInput): Stats {
       spent: count * input.fare,
     })),
     topJourney: { from: input.from, to: input.to, count: trips },
+    pairs: [
+      { from: input.from, to: input.to, count: trips },
+      { from: input.to, to: input.from, count: trips },
+    ],
     spent,
     freeJourneys: 0,
     incomplete: 0,

@@ -1,7 +1,9 @@
 import { CITIES } from '../fares/cities';
 import { compareCity, type CityConfig } from '../fares/compare';
-import { duration, esc, localMoney, longDate, monthName, num, plural, pounds, spanName } from '../format';
+import { bigCount, duration, esc, localMoney, longDate, longDuration, milesText, monthName, num, ordinal, plural, pounds, roughly, spanName } from '../format';
 import type { CommuteInput } from '../stats/commute';
+import { distanceTravelled, farAs, journeyInsight } from '../stats/insights';
+import type { Route, Travel } from '../stats/travel';
 import type { ParseResult, Projection, Stats } from '../types';
 import {
   CARD_SIZES,
@@ -21,6 +23,8 @@ export interface View {
   report?: ParseResult;
   commute?: CommuteInput;
   sample?: boolean;
+  /** TfL's passenger figures, when they loaded. The stations that need them are left out otherwise. */
+  travel?: Travel;
 }
 
 const tag = (stats: Stats) => (stats.estimated ? '<p class="estimate-tag">Estimate</p>' : '');
@@ -33,6 +37,10 @@ const basis = (p: Projection) =>
 const projected = (stats: Stats, text: (p: Projection) => string) =>
   stats.projection ? `<p class="projection"><span class="estimate-tag">Estimate</span> ${text(stats.projection)}</p>` : '';
 
+/** "3 November 2026 to 29 November 2026", or "on 3 November 2026" when it is all one day. */
+const periodText = (p: { from: string; to: string }, between = false) =>
+  p.from === p.to ? `on ${longDate(p.from)}` : `${between ? 'between ' : ''}${longDate(p.from)} ${between ? 'and' : 'to'} ${longDate(p.to)}`;
+
 function reportHtml(view: View): string {
   const { stats, report, commute } = view;
   if (commute) {
@@ -44,7 +52,7 @@ function reportHtml(view: View): string {
   lines.push(
     view.sample
       ? `<p><strong>This is made-up sample data</strong>, not anyone’s real travel.</p>`
-      : `<p><strong>Read ${plural(files, 'file')}</strong>: ${plural(stats.journeys, 'journey')}${stats.period ? `, ${longDate(stats.period.from)} to ${longDate(stats.period.to)}` : ''}.</p>`,
+      : `<p><strong>Read ${plural(files, 'file')}</strong>: ${plural(stats.journeys, 'journey')}${stats.period ? `, ${periodText(stats.period)}` : ''}.</p>`,
   );
   if (stats.projection && !view.sample) {
     lines.push(`<p>That’s less than a year, so figures marked Estimate are scaled up to a year from ${basis(stats.projection)}.</p>`);
@@ -61,9 +69,10 @@ function reportHtml(view: View): string {
   return `<div class="report">${lines.join('')}</div>`;
 }
 
-function journeysHtml(stats: Stats): string {
+function journeysHtml(view: View): string {
+  const { stats, commute } = view;
   const perWeek = Math.max(1, Math.round(stats.perWeek));
-  const when = stats.period ? `, between ${longDate(stats.period.from)} and ${longDate(stats.period.to)}` : ', averaged over the year';
+  const when = stats.period ? `, ${periodText(stats.period, true)}` : ', averaged over the year';
   const split = stats.busJourneys > 0 ? ` ${num(stats.railJourneys)} by rail and ${num(stats.busJourneys)} by bus.` : '';
 
   let spurs = '';
@@ -73,7 +82,7 @@ function journeysHtml(stats: Stats): string {
     const items = stats.months.map((m, i) => {
       const peak = m === stats.busiestMonth;
       const year = years && (i === 0 || m.key.endsWith('-01')) ? ` ${m.key.slice(0, 4)}` : '';
-      return `<li${peak ? ' class="peak"' : ''} style="--v:${((m.journeys / max) * 100).toFixed(1)};--i:${i}"><span class="spur${m.journeys === 0 ? ' none' : ''}"></span><span class="lab">${monthName(m.key, true)}${year} <b>${num(m.journeys)}</b>${peak ? ', your busiest' : ''}</span></li>`;
+      return `<li${peak ? ' class="peak"' : ''} data-v="${((m.journeys / max) * 100).toFixed(1)}" data-i="${i}"><span class="spur${m.journeys === 0 ? ' none' : ''}"></span><span class="lab">${monthName(m.key, true)}${year} <b>${num(m.journeys)}</b>${peak ? ', your busiest' : ''}</span></li>`;
     });
     spurs = `<ul class="spurs grow" aria-label="Journeys by month">${items.join('')}</ul>`;
   }
@@ -83,27 +92,85 @@ function journeysHtml(stats: Stats): string {
     <h2 id="s-journeys" tabindex="-1">Journeys made</h2>
     <div class="reveal">${tag(stats)}
       <p class="figure">${num(stats.journeys)}</p>
-      <p class="aside">About ${num(perWeek)} a week${when}.${split}</p>
+      <p class="aside">${
+        commute
+          ? `${num(commute.daysPerWeek * 2)} a week for ${plural(commute.weeksPerYear, 'week')}.`
+          : `About ${num(perWeek)} a week${when}.${split}`
+      }</p>
       ${projected(stats, (p) => `About ${num(p.journeys)} a year at this rate, based on ${basis(p)}.`)}
       ${spurs}
     </div>
   </section>`;
 }
 
-function commonHtml(stats: Stats): string {
+/** "9 stops on the Victoria line." or "12 stops, one change: Victoria line, then Jubilee line." */
+function routeLine(route: Route): string {
+  if (route.lines.length === 1) return `${plural(route.stops, 'stop')} on the ${route.lines[0]}.`;
+  const changes = route.lines.length - 1;
+  return `${plural(route.stops, 'stop')}, ${changes === 1 ? 'one change' : `${changes} changes`}: ${route.lines.join(', then ')}.`;
+}
+
+function commonHtml(view: View): string {
+  const { stats, commute, travel } = view;
   const top = stats.topJourney;
   if (!top) return '';
-  const times = stats.estimated ? `About ${plural(top.count, 'time')} each way.` : `${plural(top.count, 'time')}.`;
-  const also = stats.topStation
-    ? `<p class="also">Your most-used station was <b>${esc(stats.topStation.name)}</b>, at one end of ${plural(stats.topStation.count, 'journey')}.</p>`
+  const times = commute ? `${plural(top.count, 'round trip')} a year.` : `${plural(top.count, 'time')}.`;
+  const route = travel?.route(top.from, top.to);
+  const miles = travel?.miles(top.from, top.to);
+  const way = [route ? esc(routeLine(route)) : '', miles ? `${milesText(miles)} in a straight line.` : ''].filter(Boolean).join(' ');
+  const used = stats.stationCount && stats.stationCount > 2 ? ` ${num(stats.stationCount)} stations used in all.` : '';
+  const also = stats.topStation && stats.topStation.count > 1
+    ? `<p class="also">Your most-used station was <b>${esc(stats.topStation.name)}</b>, at one end of ${plural(stats.topStation.count, 'journey')}.${used}</p>`
     : '';
   return `<section class="stop stat" aria-labelledby="s-common">
     <span class="tick" aria-hidden="true"></span>
-    <h2 id="s-common">Most common journey</h2>
+    <h2 id="s-common">${commute ? 'Your commute' : 'Most common journey'}</h2>
     <div class="reveal">${tag(stats)}
       <p class="route">${esc(top.from)}<span class="arrow" aria-hidden="true">↓</span><span class="sr"> to </span>${esc(top.to)}</p>
-      <p class="aside">${times}</p>
+      <p class="aside">${times}${way ? ` ${way}` : ''}</p>
       ${also}
+    </div>
+  </section>`;
+}
+
+/** How many other people make the same trip, from TfL's own estimates. */
+function fellowHtml(view: View): string {
+  const { stats, commute, travel } = view;
+  const top = stats.topJourney;
+  const insight = travel && top && journeyInsight(travel, top.from, top.to);
+  if (!travel || !insight) return '';
+  const lines: string[] = [];
+
+  // The big numbers first: everyone who starts where you start, and everyone who ends where you end.
+  if (insight.starts) {
+    lines.push(`<p class="figure mid">${bigCount(insight.starts)}</p><p class="aside">journeys a year start at ${esc(insight.from)}.</p>`);
+  }
+  if (insight.ends) {
+    lines.push(`<p class="figure mid">${bigCount(insight.ends)}</p><p class="aside">end at ${esc(insight.to)}.</p>`);
+  }
+  // The exact trip is a modelled average, so small ones are not worth quoting to the person.
+  const exact = insight.day >= 10 ? `About ${roughly(insight.day)} people` : insight.day >= 1 ? 'Fewer than 10 people' : 'Almost no one';
+  const extra: string[] = [`${exact} ${insight.day >= 1 ? 'make' : 'makes'} your exact trip on a typical midweek day.`];
+
+  if (commute && insight.am >= 10) {
+    extra.push(`${roughly(insight.am)} of them in the morning peak.`);
+    const share = insight.am / (insight.am + insight.amBack);
+    const inTen = Math.round(share * 10);
+    if (share >= 0.65) extra.push(`${inTen >= 10 ? 'Nearly all' : `${inTen} in 10`} peak travellers go your way.`);
+    else if (share <= 0.35) extra.push(`Only ${Math.max(1, inTen)} in 10 peak travellers go your way.`);
+  }
+  const rank = insight.rank;
+  if (rank && insight.day >= 10 && rank.place <= 10) {
+    extra.push(`${esc(insight.to)} is the ${rank.place === 1 ? '' : `${ordinal(rank.place)} `}most popular trip from ${esc(insight.from)}.`);
+  }
+  if (extra.length > 0) lines.push(`<p>${extra.join(' ')}</p>`);
+
+  return `<section class="stop stat" aria-labelledby="s-fellow">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="s-fellow">Fellow travellers</h2>
+    <div class="reveal">
+      ${lines.join('\n      ')}
+      <p class="small">TfL counts for ${travel.data.countsYear} and estimates for ${travel.data.odYear}.</p>
     </div>
   </section>`;
 }
@@ -121,8 +188,44 @@ function longestHtml(stats: Stats): string {
   </section>`;
 }
 
-function spentHtml(stats: Stats): string {
-  const each = stats.journeys > 0 ? `About ${pounds(stats.spent / stats.journeys, true)} a journey.` : '';
+function distanceHtml(view: View): string {
+  const { stats, travel } = view;
+  if (!travel) return '';
+  const d = distanceTravelled(travel, stats.pairs);
+  if (d.miles < 1) return '';
+  const far = farAs(d.miles);
+  const compare = far ? ` ${far.times >= 2 ? `London to ${far.place}, ${Math.floor(far.times)} times over` : `Further than London to ${far.place}`}.` : '';
+  const stops = d.stops > 0 ? ` About ${plural(d.stops, 'stop')}.` : '';
+  return `<section class="stop stat" aria-labelledby="s-distance">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="s-distance">Distance travelled</h2>
+    <div class="reveal">${tag(stats)}
+      <p class="figure">${num(d.miles)}<span class="unit"> ${Math.round(d.miles) === 1 ? 'mile' : 'miles'}</span></p>
+      <p class="aside">In a straight line, station to station.${compare}${stops}</p>
+    </div>
+  </section>`;
+}
+
+function timeHtml(view: View): string {
+  const { stats } = view;
+  if (!stats.minutes || !stats.timedJourneys) return '';
+  return `<section class="stop stat" aria-labelledby="s-time">
+    <span class="tick" aria-hidden="true"></span>
+    <h2 id="s-time">Time on the move</h2>
+    <div class="reveal">
+      <p class="figure mid">${longDuration(stats.minutes)}</p>
+      <p class="aside">Touch in to touch out, over ${plural(stats.timedJourneys, 'rail journey')}.</p>
+    </div>
+  </section>`;
+}
+
+function spentHtml(view: View): string {
+  const { stats, commute } = view;
+  const each = commute
+    ? `${pounds(commute.fare * 2, true)} a day, ${pounds(commute.fare * 2 * commute.daysPerWeek, true)} a week.`
+    : stats.journeys > 0
+      ? `About ${pounds(stats.spent / stats.journeys, true)} a journey.`
+      : '';
   const free = stats.freeJourneys > 0 ? ` ${plural(stats.freeJourneys, 'journey')} cost nothing because you’d hit a daily cap.` : '';
   const incomplete =
     stats.incomplete > 0
@@ -152,7 +255,7 @@ function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
     : '';
   const rows = cities
     .map(
-      (c) => `<li class="city" data-row="${esc(c.id)}" style="--c:${esc(c.lineColour)}">
+      (c) => `<li class="city" data-row="${esc(c.id)}" data-c="${esc(c.lineColour)}">
           <button type="button" class="pick" data-city="${esc(c.id)}" aria-pressed="false">
             <span class="who">${esc(c.city)}</span>
             <span class="row"><span class="spur"></span><span class="amt"></span></span>
@@ -177,7 +280,7 @@ function interchangeHtml(stats: Stats, cities: CityConfig[]): string {
       ${bands}
       ${many ? '<p class="small hint">Choose a city to see what you’d have saved and how its figure is worked out.</p>' : ''}
       <ul class="versus grow" aria-label="Cost of your travel: London against ${many ? 'other cities' : esc(cities[0].city)}">
-        <li class="london" style="--i:0">
+        <li class="london" data-i="0">
           <span class="who">London, ${stats.projection ? 'a year at your rate' : stats.estimated ? 'our estimate' : 'what you paid'}</span>
           <div class="row"><span class="spur" data-bar="london"></span><span class="amt">${stats.projection ? `~${pounds(stats.projection.spent)}` : pounds(stats.spent)}</span></div>
         </li>
@@ -218,8 +321,17 @@ export function renderResults(root: HTMLElement, view: View, onAgain: () => void
   const cities = CITIES;
 
   root.innerHTML = `<section class="stop note" aria-label="About this data">${reportHtml(view)}</section>
-    ${journeysHtml(stats)}${commonHtml(stats)}${longestHtml(stats)}${spentHtml(stats)}
+    ${journeysHtml(view)}${commonHtml(view)}${fellowHtml(view)}${longestHtml(stats)}${distanceHtml(view)}${timeHtml(view)}${spentHtml(view)}
     ${cities.length ? interchangeHtml(stats, cities) : ''}${cities.length ? terminusHtml() : ''}`;
+
+  // Bar lengths, stagger order and line colours are set from script, not style attributes, so the
+  // content security policy can refuse inline styles outright.
+  for (const el of root.querySelectorAll<HTMLElement>('[data-v], [data-i], [data-c]')) {
+    const { v, i, c } = el.dataset;
+    if (v !== undefined) el.style.setProperty('--v', v);
+    if (i !== undefined) el.style.setProperty('--i', i);
+    if (c !== undefined && /^#[0-9a-f]{3,8}$/i.test(c)) el.style.setProperty('--c', c);
+  }
 
   root.querySelector('[data-again]')?.addEventListener('click', onAgain);
   if (cities.length === 0) return;

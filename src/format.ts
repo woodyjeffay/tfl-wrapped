@@ -39,6 +39,39 @@ export function duration(minutes: number): string {
   return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
 }
 
+/** Minutes as days and hours once they pass two days: "8 days 5 hr". */
+export function longDuration(minutes: number): string {
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return duration(Math.round(minutes));
+  const d = Math.floor(hours / 24);
+  const h = hours % 24;
+  return h === 0 ? `${num(d)} days` : `${num(d)} days ${h} hr`;
+}
+
+/** A modelled estimate, to the two figures it can bear: 1,198 → "1,200". */
+export const roughly = (n: number) => {
+  if (n < 100) return num(n);
+  const unit = 10 ** (Math.floor(Math.log10(n)) - 1);
+  return num(Math.round(n / unit) * unit);
+};
+
+/** 1 → "1st", 22 → "22nd", 113 → "113th" */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${num(n)}${suffix}`;
+}
+
+/** A large count in words a reader can hold: "98.4 million", "640,000". */
+export function bigCount(n: number): string {
+  if (n >= 999_500) return `${(n / 1_000_000).toLocaleString('en-GB', { maximumFractionDigits: n >= 9_950_000 ? 0 : 1 })} million`;
+  return num(n >= 10_000 ? Math.round(n / 1000) * 1000 : n);
+}
+
+/** Miles with a decimal place while they are small. */
+export const milesText = (miles: number) =>
+  `${miles.toLocaleString('en-GB', { maximumFractionDigits: miles < 10 ? 1 : 0 })} ${miles.toFixed(1) === '1.0' ? 'mile' : 'miles'}`;
+
 export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 
 /** How to describe the stretch of time the data covers: "year", "month", or "3 months". */

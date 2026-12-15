@@ -79,6 +79,7 @@ export function computeStats(rows: Row[]): Stats {
     busJourneys: 0,
     perWeek: 0,
     months: [],
+    pairs: [],
     spent,
     freeJourneys: 0,
     incomplete: 0,
@@ -104,6 +105,8 @@ export function computeStats(rows: Row[]): Stats {
   const pairs = new Map<string, { item: { from: string; to: string }; count: number }>();
   const stations = new Map<string, { item: string; count: number }>();
   let longest: Stats['longest'];
+  let minutesTotal = 0;
+  let timed = 0;
   for (const r of journeys) {
     if (r.kind !== 'rail') continue;
     for (const name of [r.from, r.to]) {
@@ -120,6 +123,8 @@ export function computeStats(rows: Row[]): Stats {
 
     if (r.start && r.end && !r.incomplete) {
       const minutes = minutesBetween(r.start, r.end);
+      minutesTotal += minutes;
+      timed++;
       if (!longest || minutes > longest.minutes) longest = { from: r.from, to: r.to, minutes, date: r.date };
     }
   }
@@ -141,6 +146,10 @@ export function computeStats(rows: Row[]): Stats {
     topJourney: topPair ? { ...topPair.item, count: topPair.count } : undefined,
     topStation: stations.size > 2 && topStation ? { name: topStation.item, count: topStation.count } : undefined,
     longest,
+    pairs: [...pairs.values()].map((p) => ({ ...p.item, count: p.count })),
+    minutes: timed > 0 ? minutesTotal : undefined,
+    timedJourneys: timed > 0 ? timed : undefined,
+    stationCount: stations.size,
     spent,
     freeJourneys: journeys.filter((r) => r.amount === 0 && r.capped).length,
     incomplete: journeys.filter((r) => r.incomplete).length,
