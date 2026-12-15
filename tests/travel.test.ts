@@ -192,11 +192,17 @@ describe('formatting', () => {
 
 describe('security headers', () => {
   it('sends the same policy from Vercel as the page declares', async () => {
-    const { CSP_HEADER } = await import('../vite.config');
+    const { CSP_HEADER, cspMeta } = await import('../vite.config');
     const vercel = (await import('../vercel.json')).default;
     const sent = vercel.headers[0].headers.find((h) => h.key === 'Content-Security-Policy')!.value;
     expect(sent).toBe(CSP_HEADER);
-    expect(sent).toContain("connect-src 'none'");
+    expect(sent).toBe(`${cspMeta(true)}; frame-ancestors 'none'`);
+    expect(sent).toContain("connect-src 'self';");
     expect(sent).not.toContain('unsafe');
+  });
+
+  it('lets nothing be sent from anywhere but Vercel', async () => {
+    const { cspMeta } = await import('../vite.config');
+    expect(cspMeta(false)).toContain("connect-src 'none'");
   });
 });
