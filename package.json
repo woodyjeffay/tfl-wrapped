@@ -10,11 +10,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@fontsource/cabin": "^5.3.1",
-    "@fontsource/hammersmith-one": "^5.3.1",
+    "@fontsource/cabin": "^6.0.1",
+    "@fontsource/hammersmith-one": "^6.0.0",
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
